@@ -126,3 +126,22 @@ when a path exists has undefined precision and zero recall and F1.
 JSON retains unrounded ratios and uses `null` for undefined values.
 Markdown shows four decimal places and `N/A`. Compare tools within the
 same family and result type.
+
+## Verify saved results
+
+Scoring now requires a new output directory. It writes `provenance.json`
+alongside the two count files. From the repository root, replay the demo
+without changing its results.
+
+```sh
+uv run --offline python -m bench.score --verify /tmp/transit-demo/cases \
+    /tmp/transit-demo/batch.json /tmp/transit-demo/results
+```
+
+A zero exit status means all three files match a fresh computation.
+Provenance records pins, run count, artifact digests and SHA-256 fingerprints
+of the validated manifests, normalized batch and rendered outputs.
+Object key order and whitespace in input JSON do not matter. Array order
+does. Keep the original batch and reviewed corpus for verification.
+This check detects changes relative to those inputs. It cannot authenticate
+their origin or prove which tools ran.

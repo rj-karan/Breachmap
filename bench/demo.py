@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from bench.score import Batch, Report, publish, score
+from bench.score import Batch, Report, publish
 from bench.stage import stage
 from bench.validate import Edge, Scenario, validate
 
@@ -80,7 +80,7 @@ def demo(output: Path) -> None:
             )
     batch = Batch(pins=pins, reports=reports)
     (output / "batch.json").write_text(batch.model_dump_json(indent=2))
-    publish(output / "results", score(root, batch))
+    publish(output / "results", root, batch)
 
 
 def main() -> None:

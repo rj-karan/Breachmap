@@ -3,13 +3,15 @@
 import argparse
 import json
 from dataclasses import asdict, dataclass
+from hashlib import sha256
 from itertools import pairwise, product
 from pathlib import Path
 from typing import Literal
 
+import yaml
 from pydantic import Field
 
-from bench.validate import Edge, Identifier, Name, Record, Steps, corpus
+from bench.validate import Edge, Identifier, Name, Record, Scenario, Steps, corpus, read_artifact
 
 
 class Report(Record):
@@ -66,7 +68,16 @@ def keys(paths: list[list[Edge]]) -> set[tuple[str, ...]]:
 
 def score(root: Path, batch: Batch) -> list[Counts]:
     """Reject incomplete or mismatched batches before returning any counts."""
-    cases, hashes, lines = corpus(root, complete=True)
+    return aggregate(batch, *corpus(root, complete=True))
+
+
+def aggregate(
+    batch: Batch,
+    cases: dict[str, Scenario],
+    hashes: dict[str, str],
+    lines: dict[str, dict[str, int]],
+) -> list[Counts]:
+    """Pool reports against one validated corpus snapshot."""
     todo = set(product(cases, batch.pins))
     totals: dict[tuple[str, str, str], Counts] = {}
     for run in batch.reports:
@@ -102,11 +113,28 @@ def main() -> None:
     parser.add_argument("root", type=Path)
     parser.add_argument("batch", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--verify", action="store_true", help="recompute and compare existing files"
+    )
     args = parser.parse_args()
-    publish(args.output, score(args.root, Batch.model_validate_json(args.batch.read_bytes())))
+    try:
+        batch = Batch.model_validate(
+            json.loads(args.batch.read_bytes(), object_pairs_hook=unique_fields)
+        )
+        publish(args.output, args.root, batch, verify=args.verify)
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        parser.error(str(exc))
 
 
-def publish(output: Path, rows: list[Counts]) -> None:
+def unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """Reject duplicate fields at every JSON nesting level."""
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("duplicate JSON field")
+    return fields
+
+
+def render(rows: list[Counts]) -> dict[str, bytes]:
     """Write both formats from the same totals."""
     table = [
         "| Tool | Family | Metric | TP | FP | FN | Precision | Recall | F1 |",
@@ -120,9 +148,40 @@ def publish(output: Path, rows: list[Counts]) -> None:
         cells = list(map(str, counts.values()))
         cells.extend("N/A" if value is None else f"{value:.4f}" for value in metrics.values())
         table.append("| " + " | ".join(cells) + " |")
-    output.mkdir(parents=True, exist_ok=True)
-    (output / "counts.json").write_text(json.dumps(records, indent=2) + "\n")
-    (output / "counts.md").write_text("\n".join(table) + "\n")
+    return {
+        "counts.json": (json.dumps(records, indent=2) + "\n").encode(),
+        "counts.md": ("\n".join(table) + "\n").encode(),
+    }
+
+
+def fingerprint(value: object) -> str:
+    """Hash canonical JSON without depending on mapping order."""
+    return sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def publish(output: Path, root: Path, batch: Batch, *, verify: bool = False) -> None:
+    """Publish a fresh result directory or check it without writing."""
+    cases, hashes, lines = corpus(root, complete=True)
+    files = render(aggregate(batch, cases, hashes, lines))
+    provenance = {
+        "format": 1,
+        "pins": batch.pins,
+        "runs": len(batch.reports),
+        "inputs": hashes,
+        "manifests": {name: fingerprint(case.model_dump()) for name, case in cases.items()},
+        "batch": fingerprint(batch.model_dump()),
+        "outputs": {name: sha256(data).hexdigest() for name, data in files.items()},
+    }
+    files["provenance.json"] = (json.dumps(provenance, sort_keys=True, indent=2) + "\n").encode()
+    if verify:
+        for name, data in files.items():
+            if read_artifact(output, name) != data:
+                raise ValueError(f"verification failed for {name}")
+        return
+    output.mkdir(parents=True)
+    for name, data in files.items():
+        with (output / name).open("xb") as stream:
+            stream.write(data)
 
 
 if __name__ == "__main__":
