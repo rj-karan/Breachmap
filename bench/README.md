@@ -95,3 +95,15 @@ before yielding it. Duplicate YAML keys are rejected. The directory is
 removed on exit. Owner-only read permissions support a same-UID reader.
 Staging alone provides no process isolation. A runner must still mount the
 tree read-only and isolate networking, credentials and the host filesystem.
+
+## Interpret the metrics
+
+Each row pools counts across cases before computing precision (TP divided
+by predictions), recall (TP divided by expected results) and F1 (twice TP
+divided by the sum of predictions and expected results). Each denominator
+is checked independently. For example, a tool that makes no predictions
+when a path exists has undefined precision and zero recall and F1.
+
+JSON retains unrounded ratios and uses `null` for undefined values.
+Markdown shows four decimal places and `N/A`. Compare tools within the
+same family and result type.

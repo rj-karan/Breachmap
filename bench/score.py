@@ -1,12 +1,13 @@
 """Aggregate normalized reports from a complete offline Bench run."""
 
 import argparse
+import json
 from dataclasses import asdict, dataclass
 from itertools import pairwise, product
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, TypeAdapter
+from pydantic import Field
 
 from bench.validate import Edge, Identifier, Name, Record, Steps, corpus
 
@@ -46,6 +47,16 @@ class Counts:
         self.tp += len(expected & actual)
         self.fp += len(actual - expected)
         self.fn += len(expected - actual)
+
+    def metrics(self) -> dict[str, float | None]:
+        """Calculate ratios after pooling cases, preserving undefined results."""
+        predicted = self.tp + self.fp
+        actual = self.tp + self.fn
+        return {
+            "precision": self.tp / predicted if predicted else None,
+            "recall": self.tp / actual if actual else None,
+            "f1": 2 * self.tp / (predicted + actual) if predicted + actual else None,
+        }
 
 
 def keys(paths: list[list[Edge]]) -> set[tuple[str, ...]]:
@@ -93,10 +104,20 @@ def main() -> None:
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     rows = score(args.root, Batch.model_validate_json(args.batch.read_bytes()))
-    table = ["| Tool | Family | Metric | TP | FP | FN |", "|---|---|---|---:|---:|---:|"]
-    table.extend("| " + " | ".join(map(str, asdict(row).values())) + " |" for row in rows)
+    table = [
+        "| Tool | Family | Metric | TP | FP | FN | Precision | Recall | F1 |",
+        "|---|---|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    records = []
+    for row in rows:
+        counts = asdict(row)
+        metrics = row.metrics()
+        records.append(counts | metrics)
+        cells = list(map(str, counts.values()))
+        cells.extend("N/A" if value is None else f"{value:.4f}" for value in metrics.values())
+        table.append("| " + " | ".join(cells) + " |")
     args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "counts.json").write_bytes(TypeAdapter(list[Counts]).dump_json(rows, indent=2))
+    (args.output / "counts.json").write_text(json.dumps(records, indent=2) + "\n")
     (args.output / "counts.md").write_text("\n".join(table) + "\n")
 
 
