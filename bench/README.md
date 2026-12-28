@@ -76,3 +76,22 @@ paths. Only explicit ordered paths earn path credit. Repeated results count
 once per case. Each tool and family gets separate true positive, false
 positive and false negative totals for each metric. These are exact matches
 against the reviewed labels. The scorer cannot establish tool provenance.
+
+## Prepare a tool input directory
+
+Use the staging context manager in a trusted runner after validation.
+
+```python
+from bench.stage import stage
+from bench.validate import validate
+
+hashes = validate(corpus_root)
+with stage(case_folder, hashes[case_id]) as directory:
+    print(directory)
+```
+
+Staging copies only declared bytes into a fresh tree and checks the digest
+before yielding it. Duplicate YAML keys are rejected. The directory is
+removed on exit. Owner-only read permissions support a same-UID reader.
+Staging alone provides no process isolation. A runner must still mount the
+tree read-only and isolate networking, credentials and the host filesystem.
