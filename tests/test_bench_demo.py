@@ -49,7 +49,7 @@ def test_verify(
         assert f"verification failed for {name}" in capsys.readouterr().err
         assert path.read_bytes() == b"changed"
         path.write_bytes(original)
-    manifest = root / "cases/bus-0-open/scenario.yaml"
+    manifest = root / "cases/bus-0-open/answer_key.yaml"
     manifest.write_text(manifest.read_text().replace("Close the second segment", "Updated fix"))
     with pytest.raises(SystemExit):
         score_main()

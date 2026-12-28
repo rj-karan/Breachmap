@@ -36,7 +36,14 @@ def make_cases(root: Path) -> None:
                 folder = root / case.id
                 artifacts = folder / "artifacts"
                 artifacts.mkdir(parents=True)
-                (folder / "scenario.yaml").write_text(case.model_dump_json(indent=2))
+                (folder / "scenario.yaml").write_text(
+                    case.model_dump_json(indent=2, exclude={"answer_key", "expected_fix"})
+                )
+                # Only the fictional transit demo simulates a completed review.
+                labels = case.model_dump(include={"answer_key", "expected_fix"})
+                (folder / "answer_key.yaml").write_text(
+                    json.dumps({"status": "reviewed", **labels})
+                )
                 (artifacts / "route.txt").write_text(f"{start} hub open\nhub park {state}\n")
 
 
