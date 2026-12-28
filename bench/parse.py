@@ -23,7 +23,20 @@ class Fields(BaseModel):
 class Artifact(Fields):
     """Artifact location in the scanned tree."""
 
-    uri: Name
+    uri: Name | None = None
+    index: int | None = Field(default=None, ge=0)
+
+
+class Entry(Fields):
+    """Indexed artifact entry."""
+
+    location: Artifact
+
+
+class Rule(Fields):
+    """Indexed driver rule."""
+
+    id: Name
 
 
 class Region(Fields):
@@ -48,8 +61,9 @@ class Location(Fields):
 class Result(Fields):
     """Tool rule and evidence."""
 
-    rule_id: Name
-    locations: list[Location] = Field(min_length=1)
+    rule_id: Name | None = None
+    rule_index: int | None = Field(default=None, ge=0)
+    locations: list[Location] = []
     kind: str = "fail"
 
 
@@ -57,6 +71,7 @@ class Driver(Fields):
     """SARIF tool identity."""
 
     name: Name
+    rules: list[Rule] = []
 
 
 class Tool(Fields):
@@ -75,6 +90,7 @@ class Run(Fields):
     """Require an explicit results array even for a clean report."""
 
     tool: Tool
+    artifacts: list[Entry] = []
     results: list[Result]
     invocations: list[Invocation] = []
 
@@ -107,39 +123,58 @@ def relative(uri: str) -> str:
     return str(name)
 
 
+def resolve(run: Run, result: Result) -> list[Edge]:
+    """Resolve run-local indices without consulting external files."""
+    if result.kind in {"pass", "notApplicable"}:
+        return []
+    rule = result.rule_id
+    rules = run.tool.driver.rules
+    if rule is None and result.rule_index is not None and result.rule_index < len(rules):
+        rule = rules[result.rule_index].id
+    if not rule or not result.locations:
+        raise ValueError("missing rule or evidence")
+    findings = []
+    for loc in result.locations:
+        physical = loc.physical_location
+        artifact = physical.artifact_location
+        uri = artifact.uri
+        if uri is None and artifact.index is not None and artifact.index < len(run.artifacts):
+            uri = run.artifacts[artifact.index].location.uri
+        if not uri:
+            raise ValueError("missing artifact URI")
+        file = relative(uri)
+        findings.append(
+            Edge(
+                source=file,
+                target=rule,
+                kind="diagnostic",
+                file=file,
+                line=physical.region.start_line,
+            )
+        )
+    return findings
+
+
 def parse(path: Path, tool: str) -> list[Edge]:
     """Load one producer's report, preserving each diagnostic location."""
     log = Log.model_validate(json.loads(path.read_bytes(), object_pairs_hook=unique_fields))
-    if log.version != "2.1.0" or tool not in TOOLS:
+    if log.version != "2.1.0" or tool not in (*TOOLS, "sarif"):
         raise ValueError("unsupported format or tool")
     findings = []
     for run in log.runs:
-        if run.tool.driver.name.casefold() != tool:
+        if tool != "sarif" and run.tool.driver.name.casefold() != tool:
             raise ValueError("unexpected SARIF driver")
         if any(not item.execution_successful for item in run.invocations):
             raise ValueError("producer failed")
         for result in run.results:
-            if result.kind in {"pass", "notApplicable"}:
-                continue
-            for loc in result.locations:
-                physical = loc.physical_location
-                file = relative(physical.artifact_location.uri)
-                findings.append(
-                    Edge(
-                        source=file,
-                        target=result.rule_id,
-                        kind="diagnostic",
-                        file=file,
-                        line=physical.region.start_line,
-                    )
-                )
+            findings.extend(resolve(run, result))
     return findings
 
 
 def main() -> None:
     """Print a normalized findings array for a saved report."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("tool", choices=TOOLS)
+    parser.add_argument("tool", choices=(*TOOLS, "sarif"))
     parser.add_argument("file", type=Path)
     args = parser.parse_args()
     try:

@@ -222,3 +222,11 @@ Each finding uses the relative file as source, the rule ID as target,
 `diagnostic` as kind and the reported start line as evidence. A diagnostic
 only matches a label with that same identity. Never infer a resource edge
 or path from a warning. The output is the findings array for a report.
+
+### Other SARIF producers
+
+Use `uv run python -m bench.parse sarif report.sarif` for any driver
+following the [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html)
+physical location format. Rule and artifact indices refer to the current
+run. Export self-contained results with relative URIs and start lines.
+External references and logical-only locations cannot supply file evidence.
