@@ -21,12 +21,12 @@ def inspect_case(folder: Path) -> dict[str, object]:
         if review.status != "unreviewed":
             raise ValueError(f"{case.id}: draft status must be unreviewed")
         case = Scenario.model_validate(case.model_dump() | review.model_dump(exclude={"status"}))
-        inputs(case, folder / "artifacts")
         status = "unreviewed"
     elif final.exists():
         status = "reviewed"
     else:
         raise ValueError(f"{case.id}: missing draft or final key")
+    inputs(case, folder / "artifacts")
     if case.answer_key is None or case.expected_fix is None:
         raise ValueError(f"{case.id}: incomplete or unapproved labels")
     return {

@@ -1,0 +1,6 @@
+#!/usr/bin/env -S uv run --offline python
+"""Validate one scenario from a Bench development checkout."""
+
+from bench.validate_scenario import main
+
+main()

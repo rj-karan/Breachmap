@@ -6,6 +6,7 @@ import pytest
 import yaml
 from bench.review import checklist, main
 from bench.validate import load_case
+from bench.validate_scenario import main as validate_main
 
 
 @pytest.fixture
@@ -71,3 +72,34 @@ def test_review_states(pair: Path) -> None:
     draft.unlink()
     with pytest.raises(ValueError, match="missing draft"):
         checklist(pair)
+
+
+@pytest.mark.parametrize("state", ["unreviewed", "reviewed"])
+def test_single_case(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], state: str
+) -> None:
+    folder = tmp_path / "single"
+    artifacts = folder / "artifacts"
+    artifacts.mkdir(parents=True)
+    manifest = folder / "scenario.yaml"
+    manifest.write_text("id: sample\ntwin: other\nfamily: demo\nartifacts: [file.txt]\n")
+    key = folder / ("answer_key.draft.yaml" if state == "unreviewed" else "answer_key.yaml")
+    key.write_text(
+        f"status: {state}\nanswer_key:\n  - - {{source: a, target: b, kind: ride, file: file.txt, line: 2}}\nexpected_fix: []\n"
+    )
+    monkeypatch.setattr(sys, "argv", ["validate-scenario", str(folder)])
+    with pytest.raises(SystemExit):
+        validate_main()
+    assert "file.txt" in capsys.readouterr().err
+    data = artifacts / "file.txt"
+    data.write_text("only one line\n")
+    with pytest.raises(SystemExit):
+        validate_main()
+    assert "file.txt:2" in capsys.readouterr().err
+    data.write_text("one\ntwo\n")
+    validate_main()
+    assert json.loads(capsys.readouterr().out)["status"] == state
+    manifest.write_text("id: sample\n")
+    with pytest.raises(SystemExit):
+        validate_main()
+    assert "artifacts" in capsys.readouterr().err
