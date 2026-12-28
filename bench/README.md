@@ -145,3 +145,28 @@ Object key order and whitespace in input JSON do not matter. Array order
 does. Keep the original batch and reviewed corpus for verification.
 This check detects changes relative to those inputs. It cannot authenticate
 their origin or prove which tools ran.
+
+## Retain failed attempts
+
+Keep a chronological JSON Lines log for one fixed corpus and pin set.
+Use the successful report shape above for each success. For failures,
+retain the case, tool, version and digest, set status to `failed`, omit
+findings and paths, and supply one reason from `timeout`, `offline-unavailable`,
+`invalid-output` or `execution-error`. Keep credentials and raw logs out
+of this file. Append retries as new lines. Start a new log when inputs or
+versions change.
+
+The demo includes an example log and a separate JSON map of version pins.
+Run this command from the repository root to rebuild a batch.
+
+```sh
+uv run --offline python -m bench.attempts /tmp/transit-demo/cases \
+    /tmp/transit-demo/pins.json /tmp/transit-demo/attempts.jsonl \
+    /tmp/transit-demo/assembled.json
+```
+
+The last line per case and tool determines eligibility. A failed retry
+blocks an earlier success. The command checks all 144 pairs and reports
+earlier failure counts on success. It preserves the original log. The
+new batch is sorted by case and tool, so its array order can differ from
+a manually assembled batch.

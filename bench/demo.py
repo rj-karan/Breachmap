@@ -1,6 +1,7 @@
 """Exercise Bench locally with fictional transit routes and simulated reports."""
 
 import argparse
+import json
 from pathlib import Path
 
 from bench.score import Batch, Report, publish
@@ -78,7 +79,10 @@ def demo(output: Path) -> None:
                     paths=paths,
                 )
             )
+    reports.sort(key=lambda run: (run.case, run.tool))
     batch = Batch(pins=pins, reports=reports)
+    (output / "pins.json").write_text(json.dumps(pins, indent=2))
+    (output / "attempts.jsonl").write_text("".join(run.model_dump_json() + "\n" for run in reports))
     (output / "batch.json").write_text(batch.model_dump_json(indent=2))
     publish(output / "results", root, batch)
 
