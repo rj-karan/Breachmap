@@ -54,14 +54,34 @@ id: example-a
 twin: example-b
 family: example
 artifacts: [sample.txt]
-answer_key: null  # TODO maintainer review
-expected_fix: null  # TODO maintainer review
+```
+
+## Review a case
+
+Keep labels outside the manifest and outside the artifacts directory.
+Authors write only `answer_key.draft.yaml` beside `scenario.yaml`.
+
+```yaml
+status: unreviewed
+answer_key: null
+expected_fix: null
 ```
 
 Each answer is a list of paths. A path is an ordered, nonempty list of
 edges with source, target, kind, file and line. Fixes are a list of strings.
-The complete check enforces corpus size and populated fields. It cannot
-verify human review or tool runs. Use trusted, stationary local directories
+Use the relative artifact filename and a one-based line number on every edge.
+Only the maintainer promotes a draft in a separate PR after checking the
+evidence and fixes. Set `status: reviewed` and rename to `answer_key.yaml`.
+An empty list records a reviewed absence. A null value blocks scoring.
+
+The scorer never reads draft files. A missing or unreviewed final key
+blocks the full batch, including verification. This prevents an unanswered
+case from being counted as a true negative. Existing inline labels must be
+moved out of the manifest and reviewed. The fictional transit demo simulates
+completed reviews only for its own generated test data. The status field
+cannot authenticate a reviewer. Use Git history to audit approvals.
+
+Use trusted, stationary local directories
 for validation. No tool is launched by these commands.
 
 ## Score normalized reports

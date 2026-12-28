@@ -6,7 +6,7 @@ import pytest
 import yaml
 from bench.score import Batch, Counts, Report, main, score
 from bench.stage import stage
-from bench.validate import Edge, Scenario, digest, read_artifact, validate
+from bench.validate import Edge, Manifest, digest, read_artifact, validate
 from bench.validate import main as validate_main
 
 
@@ -24,12 +24,18 @@ def write_case(root: Path, number: int, **updates: object) -> None:
         "expected_fix": [],
         **updates,
     }
+    labels = {
+        "status": "reviewed",
+        "answer_key": manifest.pop("answer_key"),
+        "expected_fix": manifest.pop("expected_fix"),
+    }
+    (folder / "answer_key.yaml").write_text(yaml.safe_dump(labels))
     (folder / "scenario.yaml").write_text(yaml.safe_dump(manifest))
 
 
 def test_schema() -> None:
     schema = Path("bench/schema/scenario.schema.json")
-    assert json.loads(schema.read_text()) == Scenario.model_json_schema()
+    assert json.loads(schema.read_text()) == Manifest.model_json_schema()
 
 
 def test_complete(tmp_path: Path) -> None:
@@ -139,7 +145,7 @@ def test_validate_cli(
 
     monkeypatch.setattr(sys, "argv", ["validate"])
     validate_main()
-    assert json.loads(capsys.readouterr().out) == Scenario.model_json_schema()
+    assert json.loads(capsys.readouterr().out) == Manifest.model_json_schema()
     for args in [["--complete"], [str(tmp_path)]]:
         monkeypatch.setattr(sys, "argv", ["validate", *args])
         with pytest.raises(SystemExit) as error:
@@ -197,7 +203,7 @@ def test_duplicate_manifest_key(tmp_path: Path) -> None:
     write_case(tmp_path, 0)
     manifest = tmp_path / "0/scenario.yaml"
     with manifest.open("a") as stream:
-        stream.write("answer_key: null\n")
+        stream.write("id: duplicate\n")
     with pytest.raises(ValueError, match="duplicate manifest key"):
         validate(tmp_path)
 
@@ -219,3 +225,26 @@ def test_metrics_without_matches(
         "recall": recall,
         "f1": f1,
     }
+
+
+def test_review_gate(tmp_path: Path) -> None:
+    for number in range(24):
+        write_case(tmp_path, number)
+    folder = tmp_path / "0"
+    final = folder / "answer_key.yaml"
+    draft = folder / "answer_key.draft.yaml"
+    final.rename(draft)
+    assert len(validate(tmp_path)) == 24
+    with pytest.raises(ValueError, match="incomplete"):
+        validate(tmp_path, complete=True)
+    draft.write_text("status: unreviewed\nanswer_key: []\nexpected_fix: []\n")
+    draft.rename(final)
+    with pytest.raises(ValueError, match="incomplete"):
+        validate(tmp_path, complete=True)
+    final.write_text("status: reviewed\nanswer_key: []\nexpected_fix: []\n")
+    draft.write_text("invalid yaml: [")
+    assert len(validate(tmp_path, complete=True)) == 24
+    final.unlink()
+    final.symlink_to(draft)
+    with pytest.raises(ValueError, match="linked review"):
+        validate(tmp_path, complete=True)

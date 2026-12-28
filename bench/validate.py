@@ -6,7 +6,7 @@ import json
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -34,13 +34,26 @@ class Edge(Record):
 Steps = Annotated[list[Edge], Field(min_length=1)]
 
 
-class Scenario(Record):
+class Manifest(Record):
     """Maintainer manifest, never passed to a tool."""
 
     id: Identifier
     twin: Identifier
     family: Identifier
     artifacts: list[Name] = Field(min_length=1)
+
+
+class Review(Record):
+    """Separate label document, outside the tool input tree."""
+
+    status: Literal["reviewed", "unreviewed"]
+    answer_key: list[Steps] | None
+    expected_fix: list[Name] | None
+
+
+class Scenario(Manifest):
+    """Join metadata with only explicitly approved labels."""
+
     answer_key: list[Steps] | None
     expected_fix: list[Name] | None
 
@@ -109,9 +122,26 @@ def load_case(folder: Path) -> Scenario:
     manifest = folder / "scenario.yaml"
     if folder.is_symlink() or manifest.is_symlink() or not manifest.is_file():
         raise ValueError(f"expected scenario directory {folder}")
-    loader = ManifestLoader(read_artifact(folder, "scenario.yaml"))
+    metadata = Manifest.model_validate(load_yaml(folder, "scenario.yaml"))
+    final = folder / "answer_key.yaml"
+    if final.is_symlink():
+        raise ValueError("linked review")
+    if final.exists():
+        review = Review.model_validate(load_yaml(folder, final.name))
+        if review.status == "reviewed":
+            return Scenario(
+                **metadata.model_dump(),
+                answer_key=review.answer_key,
+                expected_fix=review.expected_fix,
+            )
+    return Scenario(**metadata.model_dump(), answer_key=None, expected_fix=None)
+
+
+def load_yaml(folder: Path, name: str) -> object:
+    """Read one regular YAML file and reject duplicate fields."""
+    loader = ManifestLoader(read_artifact(folder, name))
     try:
-        return Scenario.model_validate(loader.get_single_data())
+        return loader.get_single_data()
     finally:
         loader.dispose()
 
@@ -164,7 +194,7 @@ def main() -> None:
         parser.error("--complete requires a corpus directory")
     try:
         result = (
-            Scenario.model_json_schema()
+            Manifest.model_json_schema()
             if args.root is None
             else validate(args.root, complete=args.complete)
         )

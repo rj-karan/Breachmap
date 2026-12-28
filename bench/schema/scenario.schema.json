@@ -1,46 +1,4 @@
 {
-  "$defs": {
-    "Edge": {
-      "additionalProperties": false,
-      "description": "One directed step with a source location.",
-      "properties": {
-        "source": {
-          "minLength": 1,
-          "title": "Source",
-          "type": "string"
-        },
-        "target": {
-          "minLength": 1,
-          "title": "Target",
-          "type": "string"
-        },
-        "kind": {
-          "minLength": 1,
-          "title": "Kind",
-          "type": "string"
-        },
-        "file": {
-          "minLength": 1,
-          "title": "File",
-          "type": "string"
-        },
-        "line": {
-          "minimum": 1,
-          "title": "Line",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "source",
-        "target",
-        "kind",
-        "file",
-        "line"
-      ],
-      "title": "Edge",
-      "type": "object"
-    }
-  },
   "additionalProperties": false,
   "description": "Maintainer manifest, never passed to a tool.",
   "properties": {
@@ -67,49 +25,14 @@
       "minItems": 1,
       "title": "Artifacts",
       "type": "array"
-    },
-    "answer_key": {
-      "anyOf": [
-        {
-          "items": {
-            "items": {
-              "$ref": "#/$defs/Edge"
-            },
-            "minItems": 1,
-            "type": "array"
-          },
-          "type": "array"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "title": "Answer Key"
-    },
-    "expected_fix": {
-      "anyOf": [
-        {
-          "items": {
-            "minLength": 1,
-            "type": "string"
-          },
-          "type": "array"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "title": "Expected Fix"
     }
   },
   "required": [
     "id",
     "twin",
     "family",
-    "artifacts",
-    "answer_key",
-    "expected_fix"
+    "artifacts"
   ],
-  "title": "Scenario",
+  "title": "Manifest",
   "type": "object"
 }
