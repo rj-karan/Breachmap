@@ -58,11 +58,11 @@ plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=breachmap --cov-branch --cov-report=term-missing -q"
+addopts = "--cov=breachmap --cov=bench --cov-branch --cov-report=term-missing -q"
 xfail_strict = true
 
 [tool.coverage.run]
-source = ["breachmap"]
+source = ["breachmap", "bench"]
 
 [tool.coverage.report]
 show_missing = true
