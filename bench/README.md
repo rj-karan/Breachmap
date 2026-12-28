@@ -190,3 +190,20 @@ blocks an earlier success. The command checks all 144 pairs and reports
 earlier failure counts on success. It preserves the original log. The
 new batch is sorted by case and tool, so its array order can differ from
 a manually assembled batch.
+
+### Check drafts before opening a review PR
+
+Run `uv run --offline python -m bench.review bench/cases` after filling
+in the drafts. The command accepts a single complete twin pair or a mix
+of drafted and reviewed pairs. It prints a JSON checklist with the case,
+twin, family, status, fix count and ordered evidence locations. It never
+writes a key or changes a review status.
+
+Check each location against the original artifact. A valid line number
+shows that the line exists. The reviewer still needs to decide whether
+the line supports the claimed step. For an empty path list, inspect the
+twin difference and confirm that the omission is intentional.
+
+Missing keys, conflicting draft and final files, null labels, mismatched
+status, disconnected steps or invalid locations stop the command before
+it prints any checklist. Passing this check does not unlock scoring.
