@@ -51,3 +51,51 @@ enforces it.
 
 `docs/learning-path.md` lists the topics each milestone teaches and one good
 source for each. Keep it current when you add a concept.
+
+## Contribute to Breachmap Bench
+
+Work from a development checkout with `uv sync --all-groups`. Follow the
+issue and branch workflow above. Keep parser changes independent of
+scenario changes. See the [Bench guide](bench/README.md) for the offline
+commands and [ADR-0003](docs/adr/0003-benchmark-design.md) for isolation.
+
+### Add a file parser
+
+1. Link the producer's published output schema and record its tested
+   version. Try `uv run --offline python -m bench.parse sarif sample.sarif`
+   first. A compatible producer can reuse the generic importer.
+2. For a new format, implement a pure file reader. Read only the supplied
+   report. Never launch a tool, follow a URI, fetch a schema or read labels.
+   Return a list of `bench.validate.Edge` objects. Use a relative file and
+   positive one-based line. Document how rule identities map to source,
+   target and kind. Do not combine independent warnings into a path.
+3. Register the parser in the CLI. Keep parsing and Docker execution
+   separate. A new driver with a generic SARIF reader needs no runner
+   registration until its offline behavior has been tested independently.
+4. Add small hand-written report samples under tests. Cover a valid hit,
+   an explicit empty list, malformed input, duplicate results, missing
+   evidence and producer failure. Check that invalid input produces no
+   partial results. Run `uv run pytest tests/test_parse.py --no-cov`
+   while iterating and the full suite before pushing.
+
+### Add a scenario pair
+
+Copy the [empty template](docs/bench/template/) into two new directories
+under your own corpus root. Each folder needs a new `artifacts/` directory.
+The template deliberately fails validation until completed.
+
+1. Assign distinct lowercase identifiers. Set the two twin fields to
+   each other's IDs, use the same family and record each relative artifact
+   path once. Include only configuration text. Use synthetic names and
+   no credentials, live endpoints, symlinks or stored findings.
+2. Keep the pair identical except for the configuration difference under
+   review. Document that difference in the PR. Never apply infrastructure
+   or execute a fixture. Preserve line endings once evidence is recorded.
+3. Fill the draft status with `unreviewed`. For each ordered path, supply
+   an ordered list of steps with `source`, `target`, `kind`, `file` and
+   `line`. Record proposed fixes as strings. Use an empty list for an
+   intentional absence. A blank value means unfinished work.
+4. Run `uv run --offline python -m bench.review CORPUS_ROOT`. Inspect
+   each reported line in the original artifact. Attach the checklist to
+   the PR. Leave both files named `answer_key.draft.yaml`. Only the
+   maintainer changes status and promotes keys in a separate review PR.
