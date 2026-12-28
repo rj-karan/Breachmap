@@ -293,3 +293,7 @@ with status 2 and reports the first failing check on standard error.
 
 This command works before the sibling case exists. Use `bench.review`
 after both are present to check reciprocal twins and distinct inputs.
+
+## Release
+
+See the [signed release and verification guide](../docs/bench/release.md).
