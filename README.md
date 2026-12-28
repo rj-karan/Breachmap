@@ -226,3 +226,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and the
 ## License
 
 [Apache-2.0](LICENSE).
+
+## Offline benchmark
+
+See the [Bench v0.1 release checklist](bench/README.md) for current scope.
