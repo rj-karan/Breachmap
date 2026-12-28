@@ -53,7 +53,7 @@ convention = "google"
 python_version = "3.12"
 strict = true
 warn_unreachable = true
-files = ["src", "tests"]
+files = ["src", "tests", "bench"]
 plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]

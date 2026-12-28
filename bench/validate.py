@@ -31,6 +31,9 @@ class Edge(Record):
     line: int = Field(ge=1)
 
 
+Steps = Annotated[list[Edge], Field(min_length=1)]
+
+
 class Scenario(Record):
     """Maintainer manifest, never passed to a tool."""
 
@@ -38,7 +41,7 @@ class Scenario(Record):
     twin: Identifier
     family: Identifier
     artifacts: list[Name] = Field(min_length=1)
-    answer_key: list[Annotated[list[Edge], Field(min_length=1)]] | None
+    answer_key: list[Steps] | None
     expected_fix: list[Name] | None
 
     @model_validator(mode="after")
@@ -90,10 +93,13 @@ def digest(files: dict[str, bytes]) -> str:
     return sha256(json.dumps(entries, separators=(",", ":")).encode()).hexdigest()
 
 
-def validate(root: Path, *, complete: bool = False) -> dict[str, str]:
+def corpus(
+    root: Path, *, complete: bool = False
+) -> tuple[dict[str, Scenario], dict[str, str], dict[str, dict[str, int]]]:
     """Check the corpus and optionally enforce label and size requirements."""
     cases: dict[str, Scenario] = {}
     hashes = {}
+    lines = {}
     if root.is_symlink():
         raise ValueError("linked corpus")
     for folder in sorted(root.iterdir()):
@@ -106,7 +112,9 @@ def validate(root: Path, *, complete: bool = False) -> dict[str, str]:
         if complete and (case.answer_key is None or case.expected_fix is None):
             raise ValueError(f"incomplete labels for {case.id}")
         cases[case.id] = case
-        hashes[case.id] = digest(inputs(case, folder / "artifacts"))
+        files = inputs(case, folder / "artifacts")
+        hashes[case.id] = digest(files)
+        lines[case.id] = {name: len(data.splitlines()) for name, data in files.items()}
     if not cases:
         raise ValueError("empty corpus")
     for case in cases.values():
@@ -118,7 +126,12 @@ def validate(root: Path, *, complete: bool = False) -> dict[str, str]:
     families = Counter(case.family for case in cases.values())
     if complete and (len(cases) != 24 or len(families) != 4):
         raise ValueError("expected 12 pairs across four families")
-    return hashes
+    return cases, hashes, lines
+
+
+def validate(root: Path, *, complete: bool = False) -> dict[str, str]:
+    """Return input digests for validated cases."""
+    return corpus(root, complete=complete)[1]
 
 
 def main() -> None:

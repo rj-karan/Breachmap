@@ -44,3 +44,35 @@ edges with source, target, kind, file and line. Fixes are a list of strings.
 The complete check enforces corpus size and populated fields. It cannot
 verify human review or tool runs. Use trusted, stationary local directories
 for validation. No tool is launched by these commands.
+
+## Score normalized reports
+
+Run `uv run python -m bench.score bench/cases batch.json results` with a
+maintainer-assembled batch. Supply a JSON object containing `pins` (six tool
+IDs mapped to exact version strings) and `reports` (one object per tool
+and case). The maintainer supplies the pins independently of tool output.
+Each report has the following shape.
+
+```json
+{
+  "tool": "example",
+  "version": "1.0.0",
+  "case": "example-a",
+  "digest": "<input digest from validation>",
+  "status": "success",
+  "findings": [],
+  "paths": []
+}
+```
+
+Findings use the edge schema. Paths use the answer key shape. Keep failed
+attempts in the run log and exclude them from the batch. Missing successes,
+wrong versions, stale digests and invalid evidence block scoring.
+Use a fresh output directory to avoid confusing old results with new ones.
+
+The scorer writes counts.json and counts.md. Each edge matches on source,
+target, kind, file and line. Findings include individual edges reported in
+paths. Only explicit ordered paths earn path credit. Repeated results count
+once per case. Each tool and family gets separate true positive, false
+positive and false negative totals for each metric. These are exact matches
+against the reviewed labels. The scorer cannot establish tool provenance.
