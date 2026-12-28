@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 import yaml
 from bench.score import Batch, Counts, Report, main, score
+from bench.stage import stage
 from bench.validate import Edge, Scenario, digest, read_artifact, validate
 from bench.validate import main as validate_main
 
@@ -161,4 +162,36 @@ def test_malformed_inputs(tmp_path: Path) -> None:
     (tmp_path / "1/scenario.yaml").unlink()
     sample.write_text("1\n")
     with pytest.raises(ValueError, match="scenario directory"):
+        validate(tmp_path)
+
+
+def test_stage(tmp_path: Path) -> None:
+    write_case(tmp_path, 0, artifacts=["nested/data.txt"])
+    write_case(tmp_path, 1)
+    folder = tmp_path / "0"
+    source = folder / "artifacts/nested/data.txt"
+    source.parent.mkdir()
+    data = b"one\r\ntwo\n"
+    source.write_bytes(data)
+    expected = validate(tmp_path)["0"]
+    with pytest.raises(RuntimeError, match="tool failed"), stage(folder, expected) as root:
+        assert {p.relative_to(root).as_posix() for p in root.rglob("*")} == {
+            "nested",
+            "nested/data.txt",
+        }
+        assert all(p.stat().st_mode & 0o222 == 0 for p in [root, *root.rglob("*")])
+        source.write_bytes(b"changed")
+        assert (root / "nested/data.txt").read_bytes() == data
+        raise RuntimeError("tool failed")
+    assert not root.exists()
+    with pytest.raises(ValueError, match="digest changed"), stage(folder, expected):
+        pytest.fail("stale snapshot")
+
+
+def test_duplicate_manifest_key(tmp_path: Path) -> None:
+    write_case(tmp_path, 0)
+    manifest = tmp_path / "0/scenario.yaml"
+    with manifest.open("a") as stream:
+        stream.write("answer_key: null\n")
+    with pytest.raises(ValueError, match="duplicate manifest key"):
         validate(tmp_path)

@@ -6,7 +6,7 @@ import json
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
-from typing import Annotated, Self
+from typing import Annotated, Any, Self
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -93,6 +93,29 @@ def digest(files: dict[str, bytes]) -> str:
     return sha256(json.dumps(entries, separators=(",", ":")).encode()).hexdigest()
 
 
+class ManifestLoader(yaml.SafeLoader):
+    """Reject duplicate keys, including nested edge fields."""
+
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
+        """Prevent silent overwrites while loading YAML."""
+        result = super().construct_mapping(node, deep=deep)
+        if len(result) != len(node.value):
+            raise ValueError("duplicate manifest key")
+        return result
+
+
+def load_case(folder: Path) -> Scenario:
+    """Read one manifest without following links."""
+    manifest = folder / "scenario.yaml"
+    if folder.is_symlink() or manifest.is_symlink() or not manifest.is_file():
+        raise ValueError(f"expected scenario directory {folder}")
+    loader = ManifestLoader(read_artifact(folder, "scenario.yaml"))
+    try:
+        return Scenario.model_validate(loader.get_single_data())
+    finally:
+        loader.dispose()
+
+
 def corpus(
     root: Path, *, complete: bool = False
 ) -> tuple[dict[str, Scenario], dict[str, str], dict[str, dict[str, int]]]:
@@ -103,10 +126,7 @@ def corpus(
     if root.is_symlink():
         raise ValueError("linked corpus")
     for folder in sorted(root.iterdir()):
-        manifest = folder / "scenario.yaml"
-        if folder.is_symlink() or manifest.is_symlink() or not manifest.is_file():
-            raise ValueError(f"expected scenario directory {folder}")
-        case = Scenario.model_validate(yaml.safe_load(manifest.read_bytes()))
+        case = load_case(folder)
         if case.id in cases:
             raise ValueError(f"duplicate id {case.id}")
         if complete and (case.answer_key is None or case.expected_fix is None):
