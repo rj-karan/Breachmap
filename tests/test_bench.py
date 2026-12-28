@@ -1,9 +1,11 @@
 import json
+import sys
 from pathlib import Path
 
 import pytest
 import yaml
-from bench.validate import Scenario, digest, read_artifact, validate
+from bench.score import Batch, Counts, Report, main, score
+from bench.validate import Edge, Scenario, digest, read_artifact, validate
 
 
 def write_case(root: Path, number: int, **updates: object) -> None:
@@ -73,3 +75,52 @@ def test_link(tmp_path: Path) -> None:
     (tmp_path / "alias").symlink_to(tmp_path)
     with pytest.raises(ValueError, match="symlink"):
         read_artifact(tmp_path, "alias/file")
+
+
+def test_score(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root = tmp_path / "cases"
+    for i in range(24):
+        write_case(root, i)
+    edge = Edge(source="a", target="b", kind="link", file="sample.txt", line=1)
+    write_case(root, 0, answer_key=[[edge.model_dump()]])
+    hashes = validate(root)
+    pins = {str(i): "1" for i in range(6)}
+    batch = Batch(
+        pins=pins,
+        reports=[
+            Report(
+                tool=tool,
+                version="1",
+                case=case,
+                digest=value,
+                status="success",
+                findings=[edge, edge] if case in {"0", "1"} else [],
+                paths=[],
+            )
+            for tool in pins
+            for case, value in hashes.items()
+        ],
+    )
+    output = tmp_path / "results"
+    monkeypatch.setattr(
+        sys, "argv", ["score", str(root), str(tmp_path / "input.json"), str(output)]
+    )
+    (tmp_path / "input.json").write_text(batch.model_dump_json())
+    main()
+    rows = json.loads((output / "counts.json").read_text())
+    assert len(rows) == 48
+    assert rows[0]["tp"] == rows[0]["fp"] == 1
+    assert "| 0 | 0 | paths | 0 | 0 | 1 |" in (output / "counts.md").read_text()
+    first = batch.reports[0]
+    first.paths = [[edge]]
+    assert score(root, batch)[1] == Counts("0", "0", "paths", 1, 0, 0)
+    first.paths = [[edge.model_copy(update={"line": 2})]]
+    with pytest.raises(ValueError, match="invalid evidence"):
+        score(root, batch)
+    first.paths = []
+    first.version = "2"
+    with pytest.raises(ValueError, match="mismatch"):
+        score(root, batch)
+    batch.reports.pop(0)
+    with pytest.raises(ValueError, match="missing"):
+        score(root, batch)
