@@ -112,6 +112,11 @@ def test_score(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     rows = json.loads((output / "counts.json").read_text())
     assert len(rows) == 48
     assert rows[0]["tp"] == rows[0]["fp"] == 1
+    assert rows[0]["precision"] == 0.5
+    assert rows[0]["recall"] == 1
+    assert rows[0]["f1"] == pytest.approx(2 / 3)
+    assert rows[1]["precision"] is None
+    assert "| 0.5000 | 1.0000 | 0.6667 |" in (output / "counts.md").read_text()
     assert "| 0 | 0 | paths | 0 | 0 | 1 |" in (output / "counts.md").read_text()
     first = batch.reports[0]
     first.paths = [[edge]]
@@ -195,3 +200,22 @@ def test_duplicate_manifest_key(tmp_path: Path) -> None:
         stream.write("answer_key: null\n")
     with pytest.raises(ValueError, match="duplicate manifest key"):
         validate(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("fp", "fn", "precision", "recall", "f1"),
+    [
+        (0, 0, None, None, None),
+        (1, 0, 0, None, 0),
+        (0, 1, None, 0, 0),
+        (1, 1, 0, 0, 0),
+    ],
+)
+def test_metrics_without_matches(
+    fp: int, fn: int, precision: float | None, recall: float | None, f1: float | None
+) -> None:
+    assert Counts("tool", "family", "paths", 0, fp, fn).metrics() == {
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+    }
