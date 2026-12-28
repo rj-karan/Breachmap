@@ -39,3 +39,26 @@ def test_file(tmp_path: Path, tool: str, rule: str, file: str) -> None:
 def test_relative(uri: str) -> None:
     with pytest.raises(ValueError):
         relative(uri)
+
+
+def test_generic(tmp_path: Path) -> None:
+    file = tmp_path / "custom.sarif"
+    driver = {"name": "Future", "rules": [{"id": "ABC"}]}
+    result = {
+        "ruleIndex": 0,
+        "locations": [
+            {"physicalLocation": {"artifactLocation": {"index": 0}, "region": {"startLine": 1}}}
+        ],
+    }
+    run = {
+        "tool": {"driver": driver},
+        "results": [result, {"kind": "pass"}],
+        "artifacts": [{"location": {"uri": "./my%20file"}}],
+    }
+    file.write_text(json.dumps({"version": "2.1.0", "runs": [run, run]}))
+    assert [e.target for e in parse(file, "sarif")] == ["ABC", "ABC"]
+    assert parse(file, "sarif")[0].file == "my file"
+    result["ruleIndex"] = 2
+    file.write_text(json.dumps({"version": "2.1.0", "runs": [run]}))
+    with pytest.raises(ValueError, match="missing rule"):
+        parse(file, "sarif")
