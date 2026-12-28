@@ -207,3 +207,18 @@ twin difference and confirm that the omission is intentional.
 Missing keys, conflicting draft and final files, null labels, mismatched
 status, disconnected steps or invalid locations stop the command before
 it prints any checklist. Passing this check does not unlock scoring.
+
+## Import saved diagnostics
+
+Run `uv run python -m bench.parse checkov report.sarif`. Select
+`zizmor`, `checkov`, `trivy` or `actionscope` to enforce producer identity.
+Use SARIF 2.1.0 output from [zizmor](https://docs.zizmor.sh/usage/),
+[Checkov](https://www.checkov.io/8.Outputs/SARIF.html),
+[Trivy](https://trivy.dev/latest/docs/configuration/reporting/) or
+[ActionScope](https://github.com/r12habh/ActionScope/blob/main/docs/sarif.md).
+No scanner runs during import.
+
+Each finding uses the relative file as source, the rule ID as target,
+`diagnostic` as kind and the reported start line as evidence. A diagnostic
+only matches a label with that same identity. Never infer a resource edge
+or path from a warning. The output is the findings array for a report.
