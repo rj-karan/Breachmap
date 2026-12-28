@@ -269,3 +269,15 @@ and each distinct reported path can be used once. Maximum matching prevents
 an early ambiguous match from taking the only label another path can use.
 Individual findings always require exact lines. The chosen tolerance is
 recorded in provenance and applies to every tool in the batch.
+
+## Render a verified score file
+
+After verification, run `uv run --offline python -m bench.render results/counts.json`.
+This replaces `docs/bench/results/results.md` and `docs/bench/results/index.html`.
+Use `--output DIRECTORY` to preview elsewhere. The page has no external
+assets or scripts. The renderer rejects conflicting ratios, duplicate rows
+and invalid identifiers before writing either file.
+
+The [checked-in table](../docs/bench/results/results.md) illustrates the
+fictional transit demo. Regenerate it with the demo's `results/counts.json`.
+The `demo-` tool prefix is reserved for simulated results.
