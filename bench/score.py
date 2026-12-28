@@ -31,6 +31,7 @@ class Batch(Record):
 
     pins: dict[Identifier, Name] = Field(min_length=6, max_length=6)
     reports: list[Report]
+    path_line_tolerance: int = Field(default=0, ge=0, le=3)
 
 
 @dataclass
@@ -66,6 +67,47 @@ def keys(paths: list[list[Edge]]) -> set[tuple[str, ...]]:
     return {tuple(edge.model_dump_json() for edge in path) for path in paths}
 
 
+def compatible(left: list[Edge], right: list[Edge], tolerance: int) -> bool:
+    """Only line numbers can differ within an ordered path."""
+    return len(left) == len(right) and all(
+        (a.source, a.target, a.kind, a.file) == (b.source, b.target, b.kind, b.file)
+        and abs(a.line - b.line) <= tolerance
+        for a, b in zip(left, right, strict=True)
+    )
+
+
+def add_paths(
+    counts: Counts, expected: list[list[Edge]], actual: list[list[Edge]], tolerance: int
+) -> None:
+    """Use maximum one-to-one matching after removing exact duplicates."""
+    if not tolerance:
+        counts.add(keys(expected), keys(actual))
+        return
+    labels = {tuple(e.model_dump_json() for e in path): path for path in expected}
+    reports = {tuple(e.model_dump_json() for e in path): path for path in actual}
+    choices = [
+        [i for i, label in enumerate(labels.values()) if compatible(path, label, tolerance)]
+        for path in reports.values()
+    ]
+    assigned: dict[int, int] = {}
+
+    def match(report: int, seen: set[int]) -> bool:
+        for label in choices[report]:
+            if label in seen:
+                continue
+            seen.add(label)
+            if label not in assigned or match(assigned[label], seen):
+                assigned[label] = report
+                return True
+        return False
+
+    for index in range(len(choices)):
+        match(index, set())
+    counts.tp += len(assigned)
+    counts.fp += len(reports) - len(assigned)
+    counts.fn += len(labels) - len(assigned)
+
+
 def score(root: Path, batch: Batch) -> list[Counts]:
     """Reject incomplete or mismatched batches before returning any counts."""
     return aggregate(batch, *corpus(root, complete=True))
@@ -96,7 +138,12 @@ def aggregate(
         if any(edge.line > lines[run.case].get(edge.file, 0) for edge in edges):
             raise ValueError(f"invalid evidence {pair}")
         group = (run.tool, case.family, "paths")
-        totals.setdefault(group, Counts(*group)).add(expected, keys(run.paths))
+        add_paths(
+            totals.setdefault(group, Counts(*group)),
+            case.answer_key or [],
+            run.paths,
+            batch.path_line_tolerance,
+        )
         group = (run.tool, case.family, "findings")
         totals.setdefault(group, Counts(*group)).add(
             {step for path in expected for step in path},
@@ -167,6 +214,7 @@ def publish(output: Path, root: Path, batch: Batch, *, verify: bool = False) -> 
         "format": 1,
         "pins": batch.pins,
         "runs": len(batch.reports),
+        "path_line_tolerance": batch.path_line_tolerance,
         "inputs": hashes,
         "manifests": {name: fingerprint(case.model_dump()) for name, case in cases.items()},
         "batch": fingerprint(batch.model_dump()),

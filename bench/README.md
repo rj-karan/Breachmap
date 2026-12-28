@@ -255,3 +255,17 @@ Check `runs.json` before importing raw SARIF. Each tool keeps stdout and
 stderr separately, including failed runs. A missing image or invalid
 report fails that tool and leaves the others scheduled. Raw reports can
 include file excerpts. Keep them local and review before sharing.
+
+## Scoring edge cases
+
+An explicit empty SARIF results array is a valid zero. Empty files, failed
+invocations and missing start lines are invalid outputs. Preserve these
+as failed attempts. Exact duplicates count once within a case.
+
+The optional batch field `path_line_tolerance` defaults to zero. Set it
+to 1, 2 or 3 only to allow small line offsets in complete paths. Every
+step must still match its file, order, source, target and kind. Each label
+and each distinct reported path can be used once. Maximum matching prevents
+an early ambiguous match from taking the only label another path can use.
+Individual findings always require exact lines. The chosen tolerance is
+recorded in provenance and applies to every tool in the batch.
