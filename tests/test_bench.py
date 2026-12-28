@@ -6,6 +6,7 @@ import pytest
 import yaml
 from bench.score import Batch, Counts, Report, main, score
 from bench.validate import Edge, Scenario, digest, read_artifact, validate
+from bench.validate import main as validate_main
 
 
 def write_case(root: Path, number: int, **updates: object) -> None:
@@ -124,3 +125,40 @@ def test_score(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     batch.reports.pop(0)
     with pytest.raises(ValueError, match="missing"):
         score(root, batch)
+
+
+def test_validate_cli(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+
+    monkeypatch.setattr(sys, "argv", ["validate"])
+    validate_main()
+    assert json.loads(capsys.readouterr().out) == Scenario.model_json_schema()
+    for args in [["--complete"], [str(tmp_path)]]:
+        monkeypatch.setattr(sys, "argv", ["validate", *args])
+        with pytest.raises(SystemExit) as error:
+            validate_main()
+        assert error.value.code == 2
+    write_case(tmp_path, 0)
+    write_case(tmp_path, 1)
+    validate_main()
+    assert json.loads(capsys.readouterr().out) == validate(tmp_path)
+
+
+def test_malformed_inputs(tmp_path: Path) -> None:
+    write_case(tmp_path, 0, artifacts=["sample.txt", "sample.txt"])
+    with pytest.raises(ValueError, match="duplicate artifact"):
+        validate(tmp_path)
+    write_case(tmp_path, 0)
+    write_case(tmp_path, 1)
+    sample = tmp_path / "1/artifacts/sample.txt"
+    sample.write_text("0\n")
+    with pytest.raises(ValueError, match="identical inputs"):
+        validate(tmp_path)
+    sample.unlink()
+    with pytest.raises(ValueError, match="regular file"):
+        validate(tmp_path)
+    (tmp_path / "1/scenario.yaml").unlink()
+    sample.write_text("1\n")
+    with pytest.raises(ValueError, match="scenario directory"):
+        validate(tmp_path)
