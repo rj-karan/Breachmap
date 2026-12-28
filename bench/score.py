@@ -103,7 +103,11 @@ def main() -> None:
     parser.add_argument("batch", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    rows = score(args.root, Batch.model_validate_json(args.batch.read_bytes()))
+    publish(args.output, score(args.root, Batch.model_validate_json(args.batch.read_bytes())))
+
+
+def publish(output: Path, rows: list[Counts]) -> None:
+    """Write both formats from the same totals."""
     table = [
         "| Tool | Family | Metric | TP | FP | FN | Precision | Recall | F1 |",
         "|---|---|---|---:|---:|---:|---:|---:|---:|",
@@ -116,9 +120,9 @@ def main() -> None:
         cells = list(map(str, counts.values()))
         cells.extend("N/A" if value is None else f"{value:.4f}" for value in metrics.values())
         table.append("| " + " | ".join(cells) + " |")
-    args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "counts.json").write_text(json.dumps(records, indent=2) + "\n")
-    (args.output / "counts.md").write_text("\n".join(table) + "\n")
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "counts.json").write_text(json.dumps(records, indent=2) + "\n")
+    (output / "counts.md").write_text("\n".join(table) + "\n")
 
 
 if __name__ == "__main__":

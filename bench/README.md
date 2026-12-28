@@ -4,6 +4,25 @@ Bench is under development. [ADR-0003](../docs/adr/0003-benchmark-design.md)
 defines the offline evaluation protocol. The [M1 accuracy report](../docs/accuracy.md)
 covers individual decisions and cannot establish Bench path accuracy.
 
+## Try a synthetic run
+
+From the repository root, install development dependencies once with
+`uv sync --all-groups`. Choose a new output directory for each demo.
+
+```sh
+uv run --offline python -m bench.demo /tmp/transit-demo
+cd /tmp/transit-demo
+cat results/counts.md
+```
+
+The demo writes 24 fictional transit cases, stages their route files and
+simulates six reporting behaviors. It runs no external scanners. Inspect
+`batch.json` to trace a result back to its input. In each family,
+`demo-stops` finds every segment but reports no paths. Its finding F1 is
+1 and its path F1 is 0. The duplicate reporter earns no extra credit.
+These results exercise the pipeline and provide no evidence of real tool accuracy.
+
+
 ## Release checklist
 
 - Validate 12 reciprocal pairs in four families with distinct case IDs.
