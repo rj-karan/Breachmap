@@ -230,3 +230,28 @@ following the [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sa
 physical location format. Rule and artifact indices refer to the current
 run. Export self-contained results with relative URIs and start lines.
 External references and logical-only locations cannot supply file evidence.
+
+## Capture offline reports
+
+Prepare images once on a connected machine with Docker. The Python
+image uses a pinned base and exact tool releases. Preserve the built
+images for repeat runs because transitive packages may change on rebuild.
+
+```sh
+for spec in zizmor:1.33.1 actionscope:0.5.0 checkov:3.4.20; do
+  docker build --build-arg PACKAGE="${spec%:*}==${spec#*:}" -t "bench-$spec" bench/docker
+done
+docker pull aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+```
+
+Run `uv run --offline python -m bench.runner ARTIFACTS NEW_OUTPUT`
+with a local Linux Docker daemon. Use a staged directory containing only
+declared inputs. Add `--tool zizmor` to select one producer. The runner
+copies the supplied files to a neutral read-only mount, disables pulls
+and networking, and gives each tool private temporary storage. Trivy
+0.77.0 uses embedded checks. No fixture workflow or Terraform plan runs.
+
+Check `runs.json` before importing raw SARIF. Each tool keeps stdout and
+stderr separately, including failed runs. A missing image or invalid
+report fails that tool and leaves the others scheduled. Raw reports can
+include file excerpts. Keep them local and review before sharing.
