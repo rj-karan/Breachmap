@@ -297,3 +297,17 @@ after both are present to check reciprocal twins and distinct inputs.
 ## Release
 
 See the [signed release and verification guide](../docs/bench/release.md).
+
+## Coverage and Pages
+
+Optional manifest fields `layers` and `owasp_risks` accept lists of lowercase
+identifiers and OWASP IDs such as `CICD-SEC-1` respectively. Run
+`uv run python -m bench.coverage` to update [coverage](../docs/bench/coverage.md).
+Missing annotations are reported explicitly. No corpus produces a zero row.
+
+Place verified counts.json and provenance.json in docs/bench/results with
+a run-date.txt containing the real UTC run date (YYYY-MM-DD). Generate
+the standalone page with `uv run python -m bench.site`. Pages rebuilds
+on main and deploys only docs/bench/site. Until scores exist the page
+shows an empty table. Versions come from the provenance pins. Rankings
+use pooled counts and keep path scores separate from findings.

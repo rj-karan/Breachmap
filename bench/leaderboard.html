@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Breachmap Bench · Leaderboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f6;color:#112d35;font:16px/1.55 system-ui}
+main,nav{width:min(1080px,91%);margin:auto}header{background:#102e38;color:white}
+nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+a{color:inherit;text-underline-offset:4px}nav b{letter-spacing:.1em}nav span{color:#60dfbf}
+h1{font-size:clamp(2.3rem,6vw,4.8rem);letter-spacing:-.06em;line-height:1;margin:36px 0 18px}
+header main{padding:18px 0 42px}header p{color:#cae4e5;margin:0}
+h2{margin:36px 0 12px;font-size:1.4rem;letter-spacing:-.025em}
+.scroll{overflow:auto;border:1px solid #d2dede;border-radius:10px;background:white}
+table{border-collapse:collapse;width:100%;text-align:left;font-variant-numeric:tabular-nums}
+td,th{padding:14px 18px;border-bottom:1px solid #e2ebeb;white-space:nowrap}
+th{background:#e4eeee;font-size:.86rem}td:last-child{font-weight:700;color:#006454}
+td[colspan]{text-align:center;padding:32px;color:#536b72;font-weight:400}
+aside{background:#def4ed;padding:22px 28px;border-left:4px solid #008268;margin:36px 0}
+aside h2{margin:0}code{display:block;overflow:auto;padding:12px;background:#102e38;color:#abf5df}
+small{color:#496568}footer{margin:24px 0 48px}tr:hover{background:#f1fcf9}
+</style></head><body>
+<header><nav><b>BREACHMAP <span>/ BENCH</span></b><a href="@REPO@">Repository ↗</a></nav>
+<main><h1>Leaderboard</h1><p>Run date · @DATE@</p></main></header>
+<main><h2>By tool</h2>@TOTAL@
+<p>Scores pool counts across families. Findings and ordered paths are scored separately.
+A dash indicates an undefined ratio.</p>
+<h2>By family</h2>@DETAIL@
+<aside><h2>How to reproduce</h2>
+<p>Check out the matching revision, install locked dependencies with <b>uv sync --locked --all-groups</b>
+and use the reviewed corpus and normalized batch from that run.</p>
+<code>uv run --offline python -m bench.score bench/cases batch.json results</code>
+<p>Compare counts.json and provenance.json with the <a href="@REPO@/tree/main/docs/bench/results">published records</a>.
+See the <a href="@REPO@/tree/main/bench">offline run guide</a> for image preparation and verification.</p></aside>
+<footer><a href="@REPO@/issues/new/choose">Submit a tool</a> · <a href="@REPO@/blob/main/docs/bench/coverage.md">Coverage</a></footer>
+</main></body></html>

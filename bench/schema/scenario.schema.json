@@ -25,6 +25,24 @@
       "minItems": 1,
       "title": "Artifacts",
       "type": "array"
+    },
+    "layers": {
+      "default": [],
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9_-]*$",
+        "type": "string"
+      },
+      "title": "Layers",
+      "type": "array"
+    },
+    "owasp_risks": {
+      "default": [],
+      "items": {
+        "pattern": "^CICD-SEC-([1-9]|10)$",
+        "type": "string"
+      },
+      "title": "Owasp Risks",
+      "type": "array"
     }
   },
   "required": [
