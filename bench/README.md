@@ -234,12 +234,12 @@ External references and logical-only locations cannot supply file evidence.
 ## Capture offline reports
 
 Prepare images once on a connected machine with Docker. The Python
-image uses a pinned base and exact tool releases. Preserve the built
-images for repeat runs because transitive packages may change on rebuild.
+image uses a pinned base and exact tool releases. All Python image requirements are hash locked for Linux x86-64. Preserve the built
+images for repeat runs. Refresh the lock files when changing tool versions.
 
 ```sh
 for spec in zizmor:1.33.1 actionscope:0.5.0 checkov:3.4.20; do
-  docker build --build-arg PACKAGE="${spec%:*}==${spec#*:}" -t "bench-$spec" bench/docker
+  docker build --build-arg TOOL="${spec%:*}" -t "bench-$spec" bench/docker
 done
 docker pull aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
 ```
@@ -311,3 +311,15 @@ the standalone page with `uv run python -m bench.site`. Pages rebuilds
 on main and deploys only docs/bench/site. Until scores exist the page
 shows an empty table. Versions come from the provenance pins. Rankings
 use pooled counts and keep path scores separate from findings.
+
+### Refresh a tool lock
+
+For each changed Python scanner, write its exact `name==version` to a
+temporary requirements input. Run `uv pip compile --python-version 3.12
+--python-platform x86_64-unknown-linux-gnu --generate-hashes --no-header
+tool.in -o bench/docker/NAME.txt`. Check the diff, update PINS and build
+the image before merging. The Dockerfile requires every transitive hash.
+Trivy stays pinned by image digest.
+
+The parser fuzz test exercises 500 generated report locations during CI.
+Run `uv run pytest --no-cov tests/test_parser_fuzz.py` to replay it.
