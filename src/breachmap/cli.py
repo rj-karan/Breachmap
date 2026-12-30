@@ -31,8 +31,11 @@ def main(argv: list[str] | None = None) -> int:
     mutate.add_argument("--mutations", type=Path, required=True)
     mutate.add_argument("--list", action="store_true", help="list mutations without running")
 
-    scan = sub.add_parser("scan", help="inventory a checkout or validate an exported snapshot")
+    scan = sub.add_parser(
+        "scan", help="inventory a checkout, lab fixtures or validate an exported snapshot"
+    )
     inputs = scan.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--fixtures", type=Path, help="offline lab declarations only")
     inputs.add_argument("--checkout", type=Path)
     inputs.add_argument("--snapshot", type=Path)
     inputs.add_argument("--version", type=int)
@@ -56,7 +59,9 @@ def main(argv: list[str] | None = None) -> int:
         return int(bool(problems))
     if args.command == "scan":
         try:
-            return archive(args.checkout, args.snapshot, args.version, args.out)
+            return archive(
+                args.checkout, args.snapshot, args.version, args.out, fixtures=args.fixtures
+            )
         except SQLAlchemyError:
             parser.error("database operation failed")
         except (ValueError, KeyError, OSError) as exc:
