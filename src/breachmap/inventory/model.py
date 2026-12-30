@@ -5,6 +5,7 @@ from typing import Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, Field
 
+from breachmap.coverage import CoverageEntry
 from breachmap.types import NodeRef
 
 
@@ -44,6 +45,7 @@ class Inventory(BaseModel):
     observed_at: AwareDatetime = Field(default_factory=lambda: datetime.now(UTC))
     nodes: dict[str, Node] = Field(default_factory=dict)
     edges: list[Edge] = Field(default_factory=list)
+    coverage: list[CoverageEntry] = Field(default_factory=list)
 
     def node(self, identity: str, **attrs: object) -> str:
         """Merge references with their local declarations."""

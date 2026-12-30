@@ -35,6 +35,16 @@ jobs:
     name: Test
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        env:
+          POSTGRES_PASSWORD: local_ci_only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,6 +54,8 @@ jobs:
           enable-cache: true
       - run: uv sync --all-groups
       - run: uv run pytest
+        env:
+          BREACHMAP_TEST_POSTGRES_URL: postgresql+psycopg://postgres:local_ci_only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres
 
   workflows:
     name: Lint workflows
