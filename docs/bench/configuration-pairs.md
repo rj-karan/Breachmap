@@ -31,3 +31,22 @@ This reproducibility check requires a named OS release. A moving alias can chang
 ### BM-CI3 · line 5
 
 Independent refs must never cancel each other in this workflow. Include github.ref in the concurrency group.
+
+
+## Iam Policy
+
+[Format reference](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_grammar.html)
+
+### BM-IAM1 · line 2
+
+This project requires the current policy language version even when a document uses no policy variables. Set Version to 2012-10-17.
+
+### BM-IAM2 · line 11
+
+Statement IDs must be unique within an IAM policy. Give the second statement its own ID such as BlockDelete.
+
+### BM-IAM3 · line 11
+
+IAM statement IDs accept ASCII letters and digits. Use BlockDelete as the statement ID.
+
+See the AWS [Sid rules](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_sid.html) and [Version guidance](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_version.html). These are document checks only. The older version is a baseline exception, not an invalid date.

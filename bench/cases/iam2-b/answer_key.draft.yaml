@@ -1,0 +1,5 @@
+# Statement IDs must be unique within an IAM policy.
+# Inspect policy.json line 11. Meets this control.
+status: unreviewed
+answer_key: []
+expected_fix: []

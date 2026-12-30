@@ -1,0 +1,17 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "BlockUpload",
+      "Effect": "Deny",
+      "Action": "s3:PutObject",
+      "Resource": "*"
+    },
+    {
+      "Sid": "Block-Delete",
+      "Effect": "Deny",
+      "Action": "s3:DeleteObject",
+      "Resource": "*"
+    }
+  ]
+}

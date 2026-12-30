@@ -1,0 +1,11 @@
+# This project requires the current policy language version even when a document uses no policy variables.
+# Inspect policy.json line 2. Baseline exception.
+status: unreviewed
+answer_key:
+- - source: policy.json
+    target: BM-IAM1
+    kind: diagnostic
+    file: policy.json
+    line: 2
+expected_fix:
+- Set Version to 2012-10-17.

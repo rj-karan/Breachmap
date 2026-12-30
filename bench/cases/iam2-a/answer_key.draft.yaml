@@ -1,0 +1,11 @@
+# Statement IDs must be unique within an IAM policy.
+# Inspect policy.json line 11. Baseline exception.
+status: unreviewed
+answer_key:
+- - source: policy.json
+    target: BM-IAM2
+    kind: diagnostic
+    file: policy.json
+    line: 11
+expected_fix:
+- Give the second statement its own ID such as BlockDelete.
