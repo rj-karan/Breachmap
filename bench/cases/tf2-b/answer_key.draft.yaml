@@ -1,0 +1,5 @@
+# A report label must be non-null. Nullability does not enforce a nonempty string.
+# Inspect variables.tf line 4. Meets this control.
+status: unreviewed
+answer_key: []
+expected_fix: []

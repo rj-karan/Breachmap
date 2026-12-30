@@ -1,0 +1,9 @@
+id: tf2-b
+twin: tf2-a
+family: terraform
+artifacts:
+- variables.tf
+layers:
+- iac
+owasp_risks:
+- CICD-SEC-7

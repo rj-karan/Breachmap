@@ -1,0 +1,11 @@
+# The display contract requires a declared string type. The any constraint delegates type selection.
+# Inspect variables.tf line 2. Baseline exception.
+status: unreviewed
+answer_key:
+- - source: variables.tf
+    target: BM-TF3
+    kind: diagnostic
+    file: variables.tf
+    line: 2
+expected_fix:
+- Declare report_label as string.

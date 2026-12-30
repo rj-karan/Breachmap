@@ -3,6 +3,7 @@ from pathlib import Path
 
 from bench.review import checklist
 from bench.validate import load_yaml
+from hcl2 import api as hcl2
 
 ROOT = Path("bench/cases")
 
@@ -47,7 +48,7 @@ def test_single_change_pairs() -> None:
             ]
 
 
-CONTROLS = {"ci1", "ci2", "ci3", "iam1", "iam2", "iam3", "rb1", "rb2", "rb3"}
+CONTROLS = {"ci1", "ci2", "ci3", "iam1", "iam2", "iam3", "rb1", "rb2", "rb3", "tf1", "tf2", "tf3"}
 
 
 def flagged(code: str) -> str:
@@ -114,6 +115,27 @@ def test_unbound_roles() -> None:
                 role["metadata"]["namespace"] != "notices"
                 or rule["resourceNames"] != ["bulletin"]
                 or rule["verbs"] != ["get"]
+            ):
+                failures.append(case)
+        assert len(failures) == 1
+        if flagged(code):
+            assert failures == [flagged(code)]
+
+
+def test_input_contracts() -> None:
+    for code in ("tf1", "tf2", "tf3"):
+        failures = []
+        for suffix in "ab":
+            case = f"{code}-{suffix}"
+            text = (ROOT / case / "artifacts/variables.tf").read_text()
+            data = hcl2.loads(text)
+            assert set(data) == {"variable"}
+            variables = {k: v for entry in data["variable"] for k, v in entry.items()}
+            label = variables["report_label"]
+            if (
+                not variables["private_note"]["sensitive"]
+                or label["nullable"]
+                or label["type"] != "string"
             ):
                 failures.append(case)
         assert len(failures) == 1

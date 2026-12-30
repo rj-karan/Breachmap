@@ -69,3 +69,20 @@ The display reads a single snapshot and does not subscribe to updates. Keep only
 The bulletin belongs in the notices namespace. A same-named object in default is unrelated. Set the Role namespace to notices.
 
 All Roles are unbound. These checks inspect the declared scope only. No subject is assigned permissions.
+
+
+## Terraform
+
+[Format reference](https://developer.hashicorp.com/terraform/language/block/variable)
+
+### BM-TF1 · line 12
+
+The private note requires display redaction. Sensitive values may still be stored in state. Set sensitive to true for private_note.
+
+### BM-TF2 · line 4
+
+A report label must be non-null. Nullability does not enforce a nonempty string. Set nullable to false for report_label.
+
+### BM-TF3 · line 2
+
+The display contract requires a declared string type. The any constraint delegates type selection. Declare report_label as string.

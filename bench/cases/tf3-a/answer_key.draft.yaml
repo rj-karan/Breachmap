@@ -1,0 +1,5 @@
+# The display contract requires a declared string type. The any constraint delegates type selection.
+# Inspect variables.tf line 2. Meets this control.
+status: unreviewed
+answer_key: []
+expected_fix: []

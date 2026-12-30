@@ -1,0 +1,11 @@
+# A report label must be non-null. Nullability does not enforce a nonempty string.
+# Inspect variables.tf line 4. Baseline exception.
+status: unreviewed
+answer_key:
+- - source: variables.tf
+    target: BM-TF2
+    kind: diagnostic
+    file: variables.tf
+    line: 4
+expected_fix:
+- Set nullable to false for report_label.

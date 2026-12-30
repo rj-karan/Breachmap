@@ -1,0 +1,5 @@
+# The private note requires display redaction. Sensitive values may still be stored in state.
+# Inspect variables.tf line 12. Meets this control.
+status: unreviewed
+answer_key: []
+expected_fix: []
