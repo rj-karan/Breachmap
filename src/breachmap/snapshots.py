@@ -11,6 +11,8 @@ from sqlalchemy import create_engine
 from breachmap.coverage import CoverageEntry
 from breachmap.graph import Snapshot
 from breachmap.inventory import collect
+from breachmap.inventory.fixtures import collect_fixtures
+from breachmap.inventory.model import Inventory
 from breachmap.lab import AnswerKey
 from breachmap.store import load_snapshot, save_snapshot
 from breachmap.types import EvidenceLevel
@@ -18,7 +20,10 @@ from breachmap.types import EvidenceLevel
 
 def checkout(root: Path) -> Snapshot:
     """Turn local declarations into a snapshot and merge repeated evidence."""
-    inventory = collect(root)
+    return _freeze(collect(root))
+
+
+def _freeze(inventory: Inventory) -> Snapshot:
     grouped: dict[tuple[str, str, str], dict[str, Any]] = {}
     for item in inventory.edges:
         key = (item.source, item.type, item.target)
@@ -65,7 +70,12 @@ def report(entries: list[CoverageEntry]) -> str:
 
 
 def archive(
-    root: Path | None, source: Path | None, version: int | None, output: Path | None
+    root: Path | None,
+    source: Path | None,
+    version: int | None,
+    output: Path | None,
+    *,
+    fixtures: Path | None = None,
 ) -> int:
     """Store a new version or retrieve one without inserting a copy."""
     url = os.environ.get("BREACHMAP_DATABASE_URL")
@@ -76,7 +86,10 @@ def archive(
         if version is not None and engine is not None:
             snapshot = load_snapshot(engine, version)
         else:
-            if root is not None:
+            if fixtures is not None:
+                snapshot = _freeze(collect_fixtures(fixtures))
+                print("offline fixture declarations only")
+            elif root is not None:
                 snapshot = checkout(root)
             elif source is not None:
                 snapshot = Snapshot.model_validate_json(source.read_bytes())

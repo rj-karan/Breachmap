@@ -10,6 +10,11 @@ from enum import StrEnum
 class NodeType(StrEnum):
     """Every kind of node the graph can hold."""
 
+    FIXTURE = "Fixture"
+    ORGANIZATION = "Organization"
+    ORG_UNIT = "OrgUnit"
+    OIDC_PROVIDER = "OidcProvider"
+    EKS_ACCESS_ENTRY = "EksAccessEntry"
     # Entry points
     INTERNET = "Internet"
     ANY_GITHUB_USER = "AnyGitHubUser"
