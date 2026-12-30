@@ -1,0 +1,30 @@
+name: Submit a tool
+description: Propose a file-based Bench parser
+title: "[Tool] "
+body:
+  - type: input
+    id: tool
+    attributes:
+      label: Tool, exact version and license
+    validations:
+      required: true
+  - type: input
+    id: format
+    attributes:
+      label: Published output schema URL
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Offline operation and field mapping
+      description: Explain how files, one-based lines and rule IDs are reported. Omit private data.
+    validations:
+      required: true
+  - type: checkboxes
+    id: samples
+    attributes:
+      label: Parser contract
+      options:
+        - label: I can supply sanitized positive, empty and malformed examples.
+          required: true

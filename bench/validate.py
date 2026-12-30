@@ -41,6 +41,8 @@ class Manifest(Record):
     twin: Identifier
     family: Identifier
     artifacts: list[Name] = Field(min_length=1)
+    layers: list[Identifier] = []
+    owasp_risks: list[Annotated[str, StringConstraints(pattern=r"^CICD-SEC-([1-9]|10)$")]] = []
 
 
 class Review(Record):

@@ -99,3 +99,16 @@ The template deliberately fails validation until completed.
    each reported line in the original artifact. Attach the checklist to
    the PR. Leave both files named `answer_key.draft.yaml`. Only the
    maintainer changes status and promotes keys in a separate review PR.
+
+### Submit a tool checklist
+
+- [ ] Open the **Submit a tool** issue with the pinned version, license,
+      published schema, offline constraints and evidence mapping.
+- [ ] Copy `bench/parsers/template` to a Python package under
+      `bench/parsers/`. Implement `parse(path)` returning a list of Edge values.
+- [ ] Replace hit.json, empty.json and invalid.json with sanitized outputs.
+      Supply expected.json independently. Raise ValueError on malformed data.
+- [ ] Run `uv run pytest tests/test_parser_contract.py --no-cov`. CI imports
+      every package and exercises the same contract without scanner credentials.
+- [ ] Document CLI registration, any unsupported fields and tested versions.
+      Keep image preparation and scoring changes separate.
