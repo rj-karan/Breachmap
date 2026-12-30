@@ -14,6 +14,7 @@ from breachmap.lab import load_answer_key, load_fixture
 from breachmap.lab.environment import environment_from_fixture
 from breachmap.lab.evaluate import Verdict, verdicts
 from breachmap.lab.mutations import load_mutations, load_raw_fixture, run_all
+from breachmap.rules import export
 from breachmap.snapshots import archive, verify
 
 
@@ -53,7 +54,11 @@ def _parser() -> argparse.ArgumentParser:
     fix.add_argument("--proposal", type=Path, required=True)
     fix.add_argument("--dry-run", action="store_true", required=True)
     detect = sub.add_parser("detect", help="report local case drift and correlated events")
-    detect.add_argument("--history", type=Path, required=True)
+    mode = detect.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--history", type=Path)
+    mode.add_argument("--watches", type=Path)
+    mode.add_argument("--lab", action="store_true", help="test the example watch list")
+    detect.add_argument("--bundle", type=Path)
     detect.add_argument("--csv", type=Path)
     return parser
 
@@ -93,7 +98,15 @@ def main(argv: list[str] | None = None) -> int:
 
 def _offline(args: argparse.Namespace) -> int:
     if args.command == "detect":
-        return detection.run(args.history, args.csv)
+        if args.history:
+            if args.bundle:
+                raise ValueError("--bundle requires --watches or --lab")
+            return detection.run(args.history, args.csv)
+
+        if args.csv:
+            raise ValueError("--csv requires --history")
+        watches = Path("docs/examples/watches.json") if args.lab else args.watches
+        return export(watches, args.bundle or Path("rules.zip"))
     if args.command == "fix":
         return review.run(args.proposal)
     if args.command == "cut":
