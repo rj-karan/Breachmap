@@ -1,0 +1,13 @@
+{
+  "fixes": {
+    "a": {"cost": 2, "files": ["a"], "workloads": ["one"]},
+    "b": {"cost": 1, "files": ["b"], "workloads": ["two"]},
+    "c": {"cost": 2, "files": ["c"], "workloads": ["three"]},
+    "shared": {"cost": 3, "files": ["d"], "workloads": ["one", "two"]}
+  },
+  "cases": {
+    "first": {"levels": ["verified", "derived"], "alternatives": ["a", "shared"]},
+    "second": {"levels": ["derived"], "alternatives": ["b", "shared"]},
+    "third": {"levels": ["verified"], "alternatives": ["c", "shared"]}
+  }
+}
