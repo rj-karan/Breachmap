@@ -47,7 +47,7 @@ def test_single_change_pairs() -> None:
             ]
 
 
-CONTROLS = {"ci1", "ci2", "ci3", "iam1", "iam2", "iam3"}
+CONTROLS = {"ci1", "ci2", "ci3", "iam1", "iam2", "iam3", "rb1", "rb2", "rb3"}
 
 
 def flagged(code: str) -> str:
@@ -94,6 +94,26 @@ def test_policy_documents() -> None:
                 policy["Version"] != "2012-10-17"
                 or len(ids) != len(set(ids))
                 or not all(value.isascii() and value.isalnum() for value in ids)
+            ):
+                failures.append(case)
+        assert len(failures) == 1
+        if flagged(code):
+            assert failures == [flagged(code)]
+
+
+def test_unbound_roles() -> None:
+    for code in ("rb1", "rb2", "rb3"):
+        failures = []
+        for suffix in "ab":
+            case = f"{code}-{suffix}"
+            role = load_yaml(ROOT / case / "artifacts", "role.yaml")
+            assert isinstance(role, dict) and role["kind"] == "Role"
+            (rule,) = role["rules"]
+            assert rule["resources"] == ["configmaps"]
+            if (
+                role["metadata"]["namespace"] != "notices"
+                or rule["resourceNames"] != ["bulletin"]
+                or rule["verbs"] != ["get"]
             ):
                 failures.append(case)
         assert len(failures) == 1

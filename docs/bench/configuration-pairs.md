@@ -50,3 +50,22 @@ Statement IDs must be unique within an IAM policy. Give the second statement its
 IAM statement IDs accept ASCII letters and digits. Use BlockDelete as the statement ID.
 
 See the AWS [Sid rules](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_sid.html) and [Version guidance](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_version.html). These are document checks only. The older version is a baseline exception, not an invalid date.
+
+
+## Kubernetes Rbac
+
+[Format reference](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
+
+### BM-RB1 · line 9
+
+The display needs only the current bulletin. The archive is a separate object. Limit resourceNames to bulletin.
+
+### BM-RB2 · line 10
+
+The display reads a single snapshot and does not subscribe to updates. Keep only get in verbs.
+
+### BM-RB3 · line 5
+
+The bulletin belongs in the notices namespace. A same-named object in default is unrelated. Set the Role namespace to notices.
+
+All Roles are unbound. These checks inspect the declared scope only. No subject is assigned permissions.

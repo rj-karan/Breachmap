@@ -1,0 +1,11 @@
+# The display needs only the current bulletin. The archive is a separate object.
+# Inspect role.yaml line 9. Baseline exception.
+status: unreviewed
+answer_key:
+- - source: role.yaml
+    target: BM-RB1
+    kind: diagnostic
+    file: role.yaml
+    line: 9
+expected_fix:
+- Limit resourceNames to bulletin.

@@ -1,0 +1,5 @@
+# The display needs only the current bulletin. The archive is a separate object.
+# Inspect role.yaml line 9. Meets this control.
+status: unreviewed
+answer_key: []
+expected_fix: []

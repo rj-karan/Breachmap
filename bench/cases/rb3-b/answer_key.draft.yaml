@@ -1,0 +1,11 @@
+# The bulletin belongs in the notices namespace. A same-named object in default is unrelated.
+# Inspect role.yaml line 5. Baseline exception.
+status: unreviewed
+answer_key:
+- - source: role.yaml
+    target: BM-RB3
+    kind: diagnostic
+    file: role.yaml
+    line: 5
+expected_fix:
+- Set the Role namespace to notices.

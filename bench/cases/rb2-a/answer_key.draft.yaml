@@ -1,0 +1,11 @@
+# The display reads a single snapshot and does not subscribe to updates.
+# Inspect role.yaml line 10. Baseline exception.
+status: unreviewed
+answer_key:
+- - source: role.yaml
+    target: BM-RB2
+    kind: diagnostic
+    file: role.yaml
+    line: 10
+expected_fix:
+- Keep only get in verbs.
