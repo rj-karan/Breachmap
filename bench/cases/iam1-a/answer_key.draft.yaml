@@ -1,0 +1,5 @@
+# This project requires the current policy language version even when a document uses no policy variables.
+# Inspect policy.json line 2. Meets this control.
+status: unreviewed
+answer_key: []
+expected_fix: []

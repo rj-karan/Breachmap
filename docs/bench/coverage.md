@@ -5,3 +5,4 @@
 | Family | Cases | Layers | OWASP CI/CD risks |
 |---|---:|---|---|
 | github-actions | 6 | ci | CICD-SEC-1, CICD-SEC-7 |
+| iam-policy | 6 | iam | CICD-SEC-7 |

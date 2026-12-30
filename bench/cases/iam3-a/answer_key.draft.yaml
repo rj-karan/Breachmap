@@ -1,0 +1,5 @@
+# IAM statement IDs accept ASCII letters and digits.
+# Inspect policy.json line 11. Meets this control.
+status: unreviewed
+answer_key: []
+expected_fix: []

@@ -1,0 +1,9 @@
+id: iam3-b
+twin: iam3-a
+family: iam-policy
+artifacts:
+- policy.json
+layers:
+- iam
+owasp_risks:
+- CICD-SEC-7

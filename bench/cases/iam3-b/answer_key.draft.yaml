@@ -1,0 +1,11 @@
+# IAM statement IDs accept ASCII letters and digits.
+# Inspect policy.json line 11. Baseline exception.
+status: unreviewed
+answer_key:
+- - source: policy.json
+    target: BM-IAM3
+    kind: diagnostic
+    file: policy.json
+    line: 11
+expected_fix:
+- Use BlockDelete as the statement ID.

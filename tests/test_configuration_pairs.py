@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from bench.review import checklist
@@ -46,7 +47,7 @@ def test_single_change_pairs() -> None:
             ]
 
 
-CONTROLS = {"ci1", "ci2", "ci3"}
+CONTROLS = {"ci1", "ci2", "ci3", "iam1", "iam2", "iam3"}
 
 
 def flagged(code: str) -> str:
@@ -73,6 +74,26 @@ def test_ci_controls() -> None:
                 job["timeout-minutes"] > 10
                 or job["runs-on"] == "ubuntu-latest"
                 or "github.ref" not in data["concurrency"]["group"]
+            ):
+                failures.append(case)
+        assert len(failures) == 1
+        if flagged(code):
+            assert failures == [flagged(code)]
+
+
+def test_policy_documents() -> None:
+    for code in ("iam1", "iam2", "iam3"):
+        failures = []
+        for suffix in "ab":
+            case = f"{code}-{suffix}"
+            policy = json.loads((ROOT / case / "artifacts/policy.json").read_bytes())
+            statements = policy["Statement"]
+            assert all(item["Effect"] == "Deny" for item in statements)
+            ids = [item["Sid"] for item in statements]
+            if (
+                policy["Version"] != "2012-10-17"
+                or len(ids) != len(set(ids))
+                or not all(value.isascii() and value.isalnum() for value in ids)
             ):
                 failures.append(case)
         assert len(failures) == 1
