@@ -8,6 +8,7 @@ from pathlib import Path
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from breachmap import accuracy
 from breachmap.graph import Snapshot
 from breachmap.lab import load_answer_key, load_fixture
 from breachmap.lab.environment import environment_from_fixture
@@ -46,7 +47,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     audit.add_argument("--snapshot", type=Path, required=True)
     audit.add_argument("--answer-key", type=Path, required=True)
+    accuracy.configure(sub.add_parser("verify", help="measure recorded evaluator agreement"))
     args = parser.parse_args(argv)
+    if args.command == "verify":
+        try:
+            return accuracy.run(args)
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
     if args.command == "verify-snapshot":
         try:
             key = load_answer_key(args.answer_key)
