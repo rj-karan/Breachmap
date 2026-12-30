@@ -1,5 +1,6 @@
 """The mutation harness and the v1-oidc mutation set."""
 
+from itertools import combinations
 from typing import Any
 
 import pytest
@@ -147,3 +148,39 @@ def test_mutation_set_schema() -> None:
         MutationSet.model_validate(
             {"fixture": "x", "mutations": [{"id": "m01", "description": "d", "edits": []}]}
         )
+
+
+def _paired_cases() -> list[Mutation]:
+    """Compose local edits with separate targets and expected decision sets."""
+    pairs = []
+    for left, right in combinations(MUTATIONS.mutations, 2):
+        edits = left.edits + right.edits
+        if any(
+            not edit.path.startswith(("roles[", "buckets[", "managed_policies[")) for edit in edits
+        ):
+            continue
+        targets = {(edit.file, edit.path.partition("]")[0]) for edit in edits}
+        expected = left.expected + right.expected
+        if len(targets) != len(edits) or len({item.decision for item in expected}) != len(expected):
+            continue
+        if {left.id, right.id} == {"m12", "m13"}:
+            # Together these remove both the direct grant and the identity grant.
+            # https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html
+            expected.append(ExpectedChange(decision="d15", outcome="deny", reason="no_permission"))
+        pairs.append(
+            Mutation(
+                id=f"m{left.id[1:]}{right.id[1:]}",
+                description=f"{left.id} plus {right.id}",
+                edits=edits,
+                expected=expected,
+            )
+        )
+    return pairs
+
+
+@pytest.mark.parametrize("mutation", _paired_cases(), ids=lambda item: item.id)
+def test_paired_mutation(
+    mutation: Mutation, v1_answer_key: AnswerKey, baseline: dict[str, Verdict]
+) -> None:
+    result = run_mutation(mutation, RAW, v1_answer_key, baseline)
+    assert result.passed, result
