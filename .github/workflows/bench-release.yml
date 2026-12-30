@@ -4,11 +4,12 @@ on:
   push:
     tags:
       - bench-v0.1
+      - "bench-rc-*"
 
 permissions: {}
 
 concurrency:
-  group: bench-v0.1-release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -33,7 +34,41 @@ jobs:
       - run: uv run --frozen mypy
       - run: uv run --frozen pytest
 
+      - name: Reject demonstration data before signing
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/bench-rc-* ]]; then
+            python -m bench.release docs/bench/results --candidate
+          else
+            python -m bench.release docs/bench/results
+          fi
+
+  dry-run:
+    if: startsWith(github.ref, 'refs/tags/bench-rc-')
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: false
+      - name: Archive tracked sources and export locked Python dependencies
+        run: |
+          git archive --format=tar.gz --prefix=bench-v0.1/ -o bench-v0.1.tar.gz HEAD
+          uv export --frozen --offline --all-groups --format cyclonedx1.5 > bench-v0.1.cdx.json
+          sha256sum bench-v0.1.tar.gz bench-v0.1.cdx.json > SHA256SUMS
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+      - name: Sign and verify locally without uploading
+        run: bash scripts/bench-candidate.sh
+
   publish:
+    if: github.ref == 'refs/tags/bench-v0.1'
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
