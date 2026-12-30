@@ -1,0 +1,9 @@
+id: rb3-a
+twin: rb3-b
+family: kubernetes-rbac
+artifacts:
+- role.yaml
+layers:
+- kubernetes
+owasp_risks:
+- CICD-SEC-7

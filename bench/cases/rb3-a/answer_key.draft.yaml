@@ -1,0 +1,5 @@
+# The bulletin belongs in the notices namespace. A same-named object in default is unrelated.
+# Inspect role.yaml line 5. Meets this control.
+status: unreviewed
+answer_key: []
+expected_fix: []

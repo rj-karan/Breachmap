@@ -6,3 +6,4 @@
 |---|---:|---|---|
 | github-actions | 6 | ci | CICD-SEC-1, CICD-SEC-7 |
 | iam-policy | 6 | iam | CICD-SEC-7 |
+| kubernetes-rbac | 6 | kubernetes | CICD-SEC-5, CICD-SEC-7 |

@@ -1,0 +1,5 @@
+# The display reads a single snapshot and does not subscribe to updates.
+# Inspect role.yaml line 10. Meets this control.
+status: unreviewed
+answer_key: []
+expected_fix: []
