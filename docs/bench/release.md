@@ -1,7 +1,7 @@
 # Bench v0.1 release
 
 The [release workflow](../../.github/workflows/bench-release.yml) runs
-only when the exact `bench-v0.1` tag is pushed. Merging the workflow
+on `bench-v0.1` and `bench-rc-*` tags. Merging the workflow
 does not publish anything. Restrict tag creation and updates to trusted
 maintainers. Before tagging, confirm that the intended commit is on
 main, CI passed, the review checklist is complete and any published
@@ -40,3 +40,32 @@ gh attestation verify bench-v0.1.tar.gz --repo "$repo" --signer-workflow "$workf
 Check the signed workflow identity and source revision against the intended
 release. A checksum alone only detects a difference from the supplied
 checksum file. Stop if any verification fails.
+
+## Rehearse without publishing
+
+A `bench-rc-*` tag on main runs the same tests, archive and SBOM steps.
+A read-only job uses an ephemeral local cosign key to attest the archive
+with SLSA provenance and the CycloneDX inventory, then verifies both.
+It disables transparency log uploads and retains no key or artifacts.
+This rehearses signature handling without requesting a production identity.
+Production alone uses GitHub OIDC and publishes signed bundles.
+
+Both paths inspect every file under `docs/bench/results/`, including hidden
+and nested files. Marked examples, linked files and unreadable data fail.
+Production also requires nonempty counts bound to their provenance digest.
+Keep demonstrations in `docs/bench/examples/`. Review the source data
+manually because no string check can identify unmarked fabricated numbers.
+
+## Check production signatures with cosign 3
+
+After downloading the release and checking both files with GitHub CLI as
+above, verify the archive against each signed predicate.
+
+```sh
+identity=https://github.com/rj-karan/Breachmap/.github/workflows/bench-release.yml@refs/tags/bench-v0.1
+issuer=https://token.actions.githubusercontent.com
+cosign verify-blob-attestation --bundle provenance.sigstore.json --type slsaprovenance1 \
+  --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" bench-v0.1.tar.gz
+cosign verify-blob-attestation --bundle sbom.sigstore.json --type cyclonedx \
+  --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" bench-v0.1.tar.gz
+```

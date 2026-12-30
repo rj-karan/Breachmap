@@ -278,7 +278,7 @@ Use `--output DIRECTORY` to preview elsewhere. The page has no external
 assets or scripts. The renderer rejects conflicting ratios, duplicate rows
 and invalid identifiers before writing either file.
 
-The [checked-in table](../docs/bench/results/results.md) illustrates the
+The [checked-in table](../docs/bench/examples/results.md) illustrates the
 fictional transit demo. Regenerate it with the demo's `results/counts.json`.
 The `demo-` tool prefix is reserved for simulated results.
 
