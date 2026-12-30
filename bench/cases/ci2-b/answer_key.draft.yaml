@@ -1,0 +1,5 @@
+# This reproducibility check requires a named OS release. A moving alias can change the runner generation.
+# Inspect .github/workflows/verify.yml line 9. Meets this control.
+status: unreviewed
+answer_key: []
+expected_fix: []

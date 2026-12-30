@@ -1,0 +1,5 @@
+# Independent refs must never cancel each other in this workflow.
+# Inspect .github/workflows/verify.yml line 5. Meets this control.
+status: unreviewed
+answer_key: []
+expected_fix: []

@@ -4,4 +4,4 @@
 
 | Family | Cases | Layers | OWASP CI/CD risks |
 |---|---:|---|---|
-| No cases | 0 | — | — |
+| github-actions | 6 | ci | CICD-SEC-1, CICD-SEC-7 |
