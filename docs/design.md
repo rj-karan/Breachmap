@@ -497,3 +497,5 @@ Links as they appear in the original PDF.
 - [Tinder: GitHub Actions and AWS OIDC misconfigurations](https://lifeattinder.com/blog/identifying-vulnerabilities-in-github-actions-aws-oidc-configurations)
 - [Cartography (CNCF sandbox)](https://github.com/cartography-cncf/cartography)
 - [CloudGoat by Rhino Security Labs](https://github.com/RhinoSecurityLabs/cloudgoat)
+
+[Local M2 inventory and evidence format](inventory.md)

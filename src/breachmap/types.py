@@ -22,6 +22,12 @@ class NodeType(StrEnum):
     BRANCH = "Branch"
     WORKFLOW = "Workflow"
     JOB = "Job"
+    ACTION = "Action"
+    TRIGGER = "Trigger"
+    PERMISSION = "Permission"
+    BINDING = "Binding"
+    SUBJECT = "Subject"
+    ATTACHMENT = "Attachment"
     ENVIRONMENT = "Environment"
     GITHUB_OIDC_CLAIM = "GitHubOIDCClaim"
     # Cloud
