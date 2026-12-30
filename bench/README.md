@@ -323,3 +323,9 @@ Trivy stays pinned by image digest.
 
 The parser fuzz test exercises 500 generated report locations during CI.
 Run `uv run pytest --no-cov tests/test_parser_fuzz.py` to replay it.
+
+For coverage-guided fuzzing on Linux x86-64, sync the development group
+and run `uv run --offline python -m fuzz.locations -runs=10000 -max_len=512 -seed=17`.
+CI also supplies the checked-in URI seeds and writes new inputs to a
+temporary directory. The harness treats rejected locations as expected
+and checks that accepted paths remain relative with no traversal segments.
