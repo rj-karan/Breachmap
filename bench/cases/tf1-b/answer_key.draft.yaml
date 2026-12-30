@@ -1,0 +1,11 @@
+# The private note requires display redaction. Sensitive values may still be stored in state.
+# Inspect variables.tf line 12. Baseline exception.
+status: unreviewed
+answer_key:
+- - source: variables.tf
+    target: BM-TF1
+    kind: diagnostic
+    file: variables.tf
+    line: 12
+expected_fix:
+- Set sensitive to true for private_note.
