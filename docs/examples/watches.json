@@ -1,0 +1,6 @@
+[
+  {
+    "role": "arn:aws:iam::000000000000:role/example",
+    "allowed": ["repo:example/project:ref:refs/heads/main"]
+  }
+]
