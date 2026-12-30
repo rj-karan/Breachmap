@@ -8,7 +8,7 @@ from pathlib import Path
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from breachmap import accuracy, planning, review
+from breachmap import accuracy, detection, planning, review
 from breachmap.graph import Snapshot
 from breachmap.lab import load_answer_key, load_fixture
 from breachmap.lab.environment import environment_from_fixture
@@ -17,8 +17,7 @@ from breachmap.lab.mutations import load_mutations, load_raw_fixture, run_all
 from breachmap.snapshots import archive, verify
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Entry point; returns the process exit code."""
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="breachmap")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -53,8 +52,17 @@ def main(argv: list[str] | None = None) -> int:
     fix = sub.add_parser("fix", help="review a supplied file replacement locally")
     fix.add_argument("--proposal", type=Path, required=True)
     fix.add_argument("--dry-run", action="store_true", required=True)
+    detect = sub.add_parser("detect", help="report local case drift and correlated events")
+    detect.add_argument("--history", type=Path, required=True)
+    detect.add_argument("--csv", type=Path)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run one command and return its exit code."""
+    parser = _parser()
     args = parser.parse_args(argv)
-    if args.command in {"verify", "cut", "fix"}:
+    if args.command in {"verify", "cut", "fix", "detect"}:
         try:
             return _offline(args)
         except (ValueError, OSError) as exc:
@@ -84,6 +92,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _offline(args: argparse.Namespace) -> int:
+    if args.command == "detect":
+        return detection.run(args.history, args.csv)
     if args.command == "fix":
         return review.run(args.proposal)
     if args.command == "cut":

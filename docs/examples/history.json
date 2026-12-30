@@ -1,0 +1,9 @@
+{
+  "previous": {"review-1": "closed", "review-2": "unknown"},
+  "current": {"review-1": "open", "review-2": "open"},
+  "window_seconds": 60,
+  "events": [
+    {"case":"review-1","session":"a","step":"first","at":"2026-01-01T00:00:00Z","evidence":"event-1"},
+    {"case":"review-1","session":"a","step":"second","at":"2026-01-01T00:01:00Z","evidence":"event-2"}
+  ]
+}

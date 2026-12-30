@@ -91,3 +91,16 @@ A zero denominator fails, as does a score below 99%. The command writes each
 disagreement once to tests/iam/disputed by content hash. Use --disputed DIR
 for private data and redact evidence before committing regression inputs.
 The metric applies only to the supplied cases and cannot certify lab coverage.
+
+## M6 paired mutations
+
+Run `uv run pytest tests/mutations -k paired --no-cov`. The seeded lab
+passed 178 of 178 paired checks (100%). The existing single-edit run
+passed 24 of 24. These are separate counts.
+
+Pairs combine edits to distinct role, bucket or managed-policy records
+with disjoint declared decision changes. The harness checks all baseline
+decisions for undeclared changes. Pair m12 and m13 needs a joint
+expectation for d15 because both alternative grants are removed together.
+See the [AWS STS permissions reference](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html).
+These tests measure fixture behavior, not external oracle agreement.
