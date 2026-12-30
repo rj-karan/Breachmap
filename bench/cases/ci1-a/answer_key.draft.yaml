@@ -1,0 +1,5 @@
+# This short formatting check has a ten-minute execution budget.
+# Inspect .github/workflows/verify.yml line 10. Meets this control.
+status: unreviewed
+answer_key: []
+expected_fix: []

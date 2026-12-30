@@ -1,0 +1,11 @@
+# Independent refs must never cancel each other in this workflow.
+# Inspect .github/workflows/verify.yml line 5. Baseline exception.
+status: unreviewed
+answer_key:
+- - source: .github/workflows/verify.yml
+    target: BM-CI3
+    kind: diagnostic
+    file: .github/workflows/verify.yml
+    line: 5
+expected_fix:
+- Include github.ref in the concurrency group.

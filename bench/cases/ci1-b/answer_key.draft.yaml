@@ -1,0 +1,11 @@
+# This short formatting check has a ten-minute execution budget.
+# Inspect .github/workflows/verify.yml line 10. Baseline exception.
+status: unreviewed
+answer_key:
+- - source: .github/workflows/verify.yml
+    target: BM-CI1
+    kind: diagnostic
+    file: .github/workflows/verify.yml
+    line: 10
+expected_fix:
+- Limit the job to five minutes.

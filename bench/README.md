@@ -329,3 +329,9 @@ and run `uv run --offline python -m fuzz.locations -runs=10000 -max_len=512 -see
 CI also supplies the checked-in URI seeds and writes new inputs to a
 temporary directory. The harness treats rejected locations as expected
 and checks that accepted paths remain relative with no traversal segments.
+
+## Offline configuration controls
+
+See [configuration pairs](../docs/bench/configuration-pairs.md) for each
+control's assumptions and the evidence to review. The draft checks use
+project IDs. No workflow, policy or infrastructure is applied.

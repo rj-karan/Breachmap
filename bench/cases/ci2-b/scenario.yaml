@@ -1,0 +1,9 @@
+id: ci2-b
+twin: ci2-a
+family: github-actions
+artifacts:
+- .github/workflows/verify.yml
+layers:
+- ci
+owasp_risks:
+- CICD-SEC-7

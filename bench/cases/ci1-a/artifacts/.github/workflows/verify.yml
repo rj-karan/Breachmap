@@ -1,0 +1,14 @@
+name: Verify
+on: workflow_dispatch
+permissions: {}
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check formatting
+        shell: bash
+        run: printf '%s\n' ready
