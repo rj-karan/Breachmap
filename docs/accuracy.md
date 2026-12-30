@@ -66,3 +66,28 @@ and the lab workflows are compared in the same test file.
 | Edge agreement with the IAM policy simulator and Access Analyzer | M3 | needs the lab account |
 | Path recall and precision | M4 | needs the path engine |
 | Fix success | M5 | needs the fix verifier |
+
+## M3 recorded comparisons
+
+Lab agreement is unmeasured. The repository contains no independent oracle
+recording. Run `uv run breachmap verify --lab` to read lab/comparisons.json,
+or supply `--comparisons FILE --report run.md` for a standalone report.
+The following illustrates the input format.
+
+```json
+{"cases":[{"case":"review-1","evidence":"record.json#1","evaluator":"deny",
+"expected":["simulator"],"observed":{"simulator":"deny"}}]}
+```
+
+The caller supplies independent decisions and their provenance. Supported
+check names are simulator, access-analyzer and subject-access-review.
+Use an empty expected list for an unsupported check and set eks_only for
+EKS-only records. Name missing policy inputs in unknowns. Missing results
+remain possible unless a returned result already disagrees. A comparison
+with unknown inputs stays possible.
+
+Agreement counts verified cases divided by verified plus disputed cases.
+A zero denominator fails, as does a score below 99%. The command writes each
+disagreement once to tests/iam/disputed by content hash. Use --disputed DIR
+for private data and redact evidence before committing regression inputs.
+The metric applies only to the supplied cases and cannot certify lab coverage.
