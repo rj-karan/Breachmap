@@ -8,7 +8,7 @@ from pathlib import Path
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from breachmap import accuracy, planning
+from breachmap import accuracy, planning, review
 from breachmap.graph import Snapshot
 from breachmap.lab import load_answer_key, load_fixture
 from breachmap.lab.environment import environment_from_fixture
@@ -50,12 +50,13 @@ def main(argv: list[str] | None = None) -> int:
     accuracy.configure(sub.add_parser("verify", help="measure recorded evaluator agreement"))
     cut = sub.add_parser("cut", help="minimize cost across reviewed alternatives")
     cut.add_argument("--reviews", type=Path, required=True)
+    fix = sub.add_parser("fix", help="review a supplied file replacement locally")
+    fix.add_argument("--proposal", type=Path, required=True)
+    fix.add_argument("--dry-run", action="store_true", required=True)
     args = parser.parse_args(argv)
-    if args.command in {"verify", "cut"}:
+    if args.command in {"verify", "cut", "fix"}:
         try:
-            if args.command == "cut":
-                return planning.run(args.reviews)
-            return accuracy.run(args)
+            return _offline(args)
         except (ValueError, OSError) as exc:
             parser.error(str(exc))
     if args.command == "verify-snapshot":
@@ -80,6 +81,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "check":
         return _check(args.fixture, args.answer_key)
     return _mutate(args.fixture, args.answer_key, args.mutations, list_only=args.list)
+
+
+def _offline(args: argparse.Namespace) -> int:
+    if args.command == "fix":
+        return review.run(args.proposal)
+    if args.command == "cut":
+        return planning.run(args.reviews)
+    return accuracy.run(args)
 
 
 def _check(fixture_dir: Path, key_file: Path) -> int:
